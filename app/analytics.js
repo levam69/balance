@@ -151,7 +151,7 @@ export function createAnalytics(entry, pickMonth) {
       '<svg viewBox="-105 -105 210 210" aria-hidden="true"><circle r="81"/></svg>'+
       '<div><strong>'+money(total)+'</strong><small>'+(kind==='future'?'в прогнозе':'по факту')+'</small></div></div>'+
       '<div class="legendlist"><p class="muted">За период нет операций</p></div></div>'+
-      (total?'<small class="chartHint">Наведите на категорию или нажмите, чтобы закрепить разбор.</small>':'')+
+      (total?'<small class="chartHint">Наведите на категорию для детализации. Нажмите, чтобы закрепить.</small><button type="button" class="unpin subtle" hidden>Открепить категорию ×</button>':'')+
       '<div class="places" id="places-'+kind+'" hidden></div></section>';
   }
   function drawHistory() {

@@ -30,6 +30,7 @@ require('./harness.cjs')(async ({assert,p,$,ready,go,size,shot,fits,errors})=>{
   await category('Рестораны').hover();
   assert.deepEqual(await names(chart),['Пиццерия','Сад','Булочная']);
   await category('Подписки').click();await p.mouse.move(1,1);
+  await food.hover();
   assert.deepEqual(await names(chart),['Кино','Музыка']);
   await p.keyboard.press('Escape');
   assert.equal(await chart.locator('.lift').count(),0);
@@ -47,6 +48,7 @@ require('./harness.cjs')(async ({assert,p,$,ready,go,size,shot,fits,errors})=>{
   assert.equal(await chart.locator('.place').first().evaluate(el=>getComputedStyle(el,'::after').animationName),'none');
   await chart.locator('.ring').scrollIntoViewIfNeeded();
   await fits('mobile category');await shot('mobile');
+  await chart.locator('.unpin').click();assert.equal(await chart.locator('.lift').count(),0);
   assert.deepEqual(errors,[]);
   console.log('OK animated sectors, merchants, forecast, pin, exact history, privacy and mobile');
 });

@@ -79,7 +79,9 @@ export function categoryChart(container,parts,rows,estimates,open){
     }
     node.classList.add('lift');
     panel.innerHTML='<div class="row"><b>'+esc(Object.hasOwn(labels,c.name)?labels[c.name]:'По названиям')+'</b>'+
-      '<button class="subtle" type="button" data-all>Все операции ›</button></div><div class="placeRows"></div>';
+      '<button class="subtle" type="button" data-all>Все операции ›</button></div>'+
+      (groups.length>8?'<small>На кольце семь крупнейших сумм, остальные объединены.</small>':'')+
+      '<div class="placeRows"></div>';
     let shown=0;
     const list=panel.lastElementChild;
     function more(){
@@ -108,26 +110,28 @@ export function categoryChart(container,parts,rows,estimates,open){
   }
   function explore(e){
     const target=e.target.closest('[data-sector]');
-    if(!target||e.pointerType==='touch')return;
+    if(!target||e.pointerType==='touch'||pinned!==null)return;
     show(+target.dataset.sector);
   }
   container.onpointerover=explore;
   container.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))explore(e)});
   container.onpointerleave=()=>{if(!container.querySelector(':focus-visible'))show(pinned)};
   container.addEventListener('focusout',e=>{if(!container.contains(e.relatedTarget))show(pinned)});
-  container.onclick=e=>{
-    const target=e.target.closest('[data-sector]');
-    if(!target)return;
-    const i=+target.dataset.sector;
+  function pin(i){
     if(pinned!==null)buttons[pinned].classList.remove('pinned');
     pinned=pinned===i?null:i;
     if(pinned!==null)buttons[pinned].classList.add('pinned');
+    container.querySelector('.unpin').hidden=pinned===null;
     show(pinned);
+  }
+  container.onclick=e=>{
+    const target=e.target.closest('[data-sector]');
+    if(target)pin(+target.dataset.sector);
+    if(e.target.closest('.unpin'))pin(null);
   };
   container.onkeydown=e=>{
     if(e.key==='Escape'&&active!==null){
-      if(pinned!==null)buttons[pinned].classList.remove('pinned');
-      buttons[active].focus({preventScroll:true});pinned=null;show(null);
+      buttons[active].focus({preventScroll:true});pin(null);
     }
   };
 }
