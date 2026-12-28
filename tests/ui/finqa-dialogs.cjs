@@ -1,0 +1,33 @@
+require('./harness.cjs')(async({assert,p,$,ready,go,field,submit,size,fits,snap,errors,shot,close,select})=>{
+  await ready();await p.emulateMedia({reducedMotion:'reduce'});await size(320,680);
+  const review=async label=>{
+    await fits(label);
+    const bad=await p.evaluate(()=>[...document.querySelectorAll('button,small,h2,b,summary')].filter(e=>e.clientWidth>0&&e.scrollWidth-e.clientWidth>4&&e.checkVisibility({visibilityProperty:true})).map(x=>[x.tagName,x.className,x.innerText.slice(0,20),x.scrollWidth,x.clientWidth]));
+    assert.deepEqual(bad,[],label);
+    await shot(label);
+  };
+  await go('balance');await field('loose','150000');await submit();
+  await $('#debtsTab').click();await review('empty');await go('contract');await field('creditName','Автокредит'.repeat(8));
+  await field('principal',90000);await field('rate',35);await field('term',24);await review('loan');
+  await $('#loanSchedule summary').click();await review('rows');
+  await $('#fixedPlan summary').click();await field('fixed',6000);await $('form [type=submit]').click();
+  assert.ok(await $('#modal').isVisible());await $('#useFixed').click();await submit();
+  await review('debts');await go('assistant');await field('extra',2000);await review('repay');
+  await select('goal','target');await review('target');await close();
+  await go('debtAmount');await review('sync');
+  await field('day',await p.evaluate(async()=>{const {today,offset}=await import('./core.js');return offset(today(),-1)}));
+  assert.ok(!await $('[name=quote]').isVisible());await close();
+  const storeCard=async()=>{await $('form [type=submit]').click();await $('#form .cardLine').first().waitFor();await close();await ready();};
+  await go('newCard');await review('card');assert.equal(await $('#heading').innerText(),'Новая кредитная карта');
+  await field('source','Банк');await field('mask','5555');await field('cardLimit',30000);await field('cardDebt',10000);await field('minimum',1000);await storeCard();
+  await go('cardSettings');const now=(await snap()).today;await field('due',now);await storeCard();
+  await go('plans');await review('emptyBudget');await go('editBudget');await field('category','Автомобиль');await field('amount',7000);await review('budget');await field('amount',0);await $('form [type=submit]').click();
+  assert.ok(await $('[name=amount]').evaluate(e=>e.validity.customError));await field('amount',7000);await submit();
+  await review('budgets');await $('[data-action=planTab][data-id=goals]').click();await go('editGoal');
+  await field('title','На подарок близким');await field('target',20000);await review('goal');await field('saved',21000);await $('form [type=submit]').click();
+  assert.ok(await $('[name=saved]').evaluate(e=>e.validity.customError));await field('saved',1500);await submit();
+  await review('goals');await go('contribute');await review('contribute');await close();
+  await size(1366,820);await review('wideGoals');await go('debts');await review('wideLoans');await go('assistant');await field('extra',10000);await review('wideRepay');
+  await close();assert.deepEqual(errors,[]);
+  console.log('OK goals, monthly limits, cards, loans, editable instalments, reconciliation, repayment, desktop and phone');
+});

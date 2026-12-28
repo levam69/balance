@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import {createAccount,normalize,previewRows,commitImport} from '../app/accounts.js';
+import {offset,today} from '../app/core.js';
+import {findPatterns} from '../app/patterns.js';
+const a=createAccount('Bank','1111','me'),b=createAccount('Bank','2222','partner');
+const links=new Map([[a.mask,a],[b.mask,b]]);
+const now=today();
+const plan={type:'extra',category:'Подписки',name:'Music',date:offset(now,-1),accountId:a.id,owner:'me',
+  plan:50000,fact:null,id:'jan',seriesId:'sub',comment:'note'};
+const s=normalize({version:2,openingTime:offset(now,-30)+'T00:00',opening:500000,limit:0,reserve:0,
+  familyEnabled:true,accounts:[a,b],records:[plan]});
+const row={posted:now+'T12:00',type:'expense',mask:a.mask,fact:50000,merchant:' MUSIC ',category:'Media'};
+const preview=(rows,state=s)=>previewRows(rows,links,state);
+const add=(fresh,options=[])=>commitImport(s,links,fresh,new Map(options));
+const price=preview([{...row,fact:60000}]);
+assert.ok(price[0].reviewPlan&&!price[0].merge);
+assert.throws(()=>add(price),/Сверьте подписку/);
+const paid=add(price,[['merge0','row0']]);
+assert.equal(paid.records.length,1);
+assert.deepEqual([paid.records[0].fact,paid.records[0].plan,paid.records[0].seriesId,paid.records[0].comment],[60000,50000,'sub','note']);
+assert.equal(preview([{...row,fact:60000}],paid).length,0);
+assert.ok(preview([row,row]).every(x=>!x.merge&&x.reviewPlan));
+assert.ok(!preview([{...row,merchant:'Other'}])[0].merge);
+assert.equal(preview([{...row,mask:b.mask}])[0].existing.length,0);
+assert.equal(preview([row])[0].merge,'row0');
+assert.equal(preview([row],{...s,records:[plan,{...plan,id:'b'}]})[0].merge,undefined);
+const history=dates=>dates.map((date,i)=>({...plan,seriesId:null,id:String(i),date,fact:50000}));
+const weekly=history(['2030-01-01','2030-01-08','2030-01-15']);
+const detect=rows=>findPatterns(rows,'2030-01-16').filter(x=>x.subscription);
+assert.equal(detect(weekly)[0].next,'2030-01-22');
+assert.equal(detect([...weekly,{...plan,date:'2030-01-22'}]).length,0);
+assert.equal(findPatterns(history(['2029-12-31','2030-01-31','2030-02-28']),'2030-03-01')[0].next,'2030-03-31');
+console.log('OK subscriptions: price review, collisions, owners, weekly and month-end detection');

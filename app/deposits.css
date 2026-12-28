@@ -1,0 +1,70 @@
+.depositCalc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px 24px;
+  margin: 14px 0 20px;
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+.depositCalc h2 { margin: 0 0 5px }
+.depositCalc small { color: var(--muted); line-height: 1.45 }
+.simNote { grid-column: 1 / -1 }
+.depositGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 0 12px;
+}
+.depositGrid label { min-width: 0; margin: 8px 0 }
+.depositGrid input, .simInputs select { display: block; min-width: 0; width: 100%; min-height: 40px }
+.depositCalc summary, .depositExtras summary {
+  color: var(--accent);
+  cursor: pointer;
+  padding: 10px 0;
+  font-weight: 600;
+}
+.simOutput {
+  border-radius: 12px;
+  padding: 16px;
+  background: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.simOutput > strong { display: block; font-size: clamp(21px, 2.2vw, 29px); margin: 3px 0 14px }
+.simOutput .row { flex-wrap: wrap; gap: 3px 8px; margin: 6px 0 }
+.simOutput .row strong { font-size: 15px }
+.simCompare { margin-bottom: 12px }
+.simCompare progress { display: block; width: 100%; height: 7px; border: 0; appearance: none }
+.simCompare progress::-webkit-progress-bar { border-radius: 6px; background: var(--line) }
+.simCompare progress::-webkit-progress-value { border-radius: 6px; background: var(--accent) }
+.simCompare + .simCompare progress::-webkit-progress-value { background: var(--green) }
+.quickTerm button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); background: var(--tint) }
+@media (max-width: 800px) {
+  .depositCalc { grid-template-columns: minmax(0, 1fr) }
+}
+@media (max-width: 430px) {
+  .depositGrid:has(input[type=date]) { grid-template-columns: minmax(0, 1fr) }
+  .depositGrid input { padding-inline: 5px }
+}
+#savings .loanCards{align-items:start}
+#savings .vault{justify-content:flex-start}
+#savings .vault details{margin:0 16px 10px}
+#savings .vault .contract .summary strong{font-size:16px;white-space:normal}
+#savings .vault .contract .summary .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content);gap:10px;margin:9px 0}
+#savings .vault .contract .summary .row strong{text-align:right}
+#savings .vault .contract .summary .row small{min-width:5ch}
+#savings .vault .contract .summary .row:first-child{margin-top:0}
+#savings .vault .contract .summary .row:last-child{margin-bottom:0}
+#savings .vault .contract .summary{padding:12px}
+#savings .vault .contract>small{overflow-wrap:anywhere;line-height:1.55}
+#savings .vault .wide{white-space:normal;overflow-wrap:anywhere}
+#savings .vault summary{cursor:pointer;color:var(--accent);font-weight:600;padding:10px 0}
+#savings .vault .contract{width:100%;text-align:left;white-space:normal}
+#savings .vault .row,#savingPreview .row,.interestRow{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;overflow-wrap:anywhere}
+#savings .vault .contract h2{min-width:0;overflow-wrap:anywhere}
+.interestRow{padding:10px 0;border-top:1px solid var(--line);font-size:13px}
+.interestRow small{display:block;color:var(--muted)}
+#savings .vault [data-action=depositInterest]{background:var(--tint);color:var(--accent);white-space:normal}
+#savings .vault [data-action=depositInterest]:hover{border-color:var(--accent)}
+#interestHint,#fundHint{line-height:1.5;margin:6px 0 14px}
+#savingPreview .row{margin-block:6px}
+#form .depositGrid input{max-width:100%}

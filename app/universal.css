@@ -1,0 +1,28 @@
+.pair,.yearPick,#monthPick {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pair label,.pair input,.yearPick input {min-width:0}
+.pair:has(>label){margin:12px 0;align-items:end;row-gap:12px}
+.pair>label{margin:0}
+.yearPick {grid-template-columns:50px 1fr 50px;align-items:center;margin-bottom:16px}
+#form .yearPick input {margin:0;text-align:center;font-size:20px;font-weight:650}
+#monthPick {grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:18px}
+#monthPick button,#pickMonth {text-transform:capitalize;padding:8px;white-space:normal}
+#modal:has(#monthPick){width:min(390px,94vw);max-height:90dvh}
+#monthPick button {min-height:42px;padding-inline:2px}
+#jumpYear::-webkit-inner-spin-button {display:none}
+.yearPick button{font-size:22px;padding:4px}
+#pickMonth {font-weight:650;min-width:154px}
+#form details>summary {color:var(--accent);padding-block:12px;cursor:pointer}
+#form .cardLine {background:var(--soft);border-radius:14px;margin:12px 0;padding:4px 12px 12px}
+#form .cardLine .line {width:100%;margin-bottom:8px;flex-wrap:wrap}
+#form .cardLine .line small {color:var(--muted)}
+#form .cardLine .line b {color:var(--accent)}
+#form .cardLine button{overflow-wrap:anywhere;white-space:normal}
+@media(max-width:500px){
+  .pair {grid-template-columns:1fr}
+  #monthPick {gap:6px;font-size:12px}
+  #monthPick button {font-size:inherit}
+  .paging {width:100%;justify-content:space-between}
+  #pickMonth {flex:1}
+}
+#home #onboard:not([hidden]) ~ * {display:none!important}
+#home #onboard {margin:clamp(18px,7vh,80px) auto;padding:clamp(16px,4vw,48px);max-width:970px;background:var(--surface)}

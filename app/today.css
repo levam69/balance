@@ -1,0 +1,67 @@
+
+#todayView { display:grid; gap:14px; grid-template-columns:minmax(0,1.58fr) minmax(310px,1fr); margin:16px 0 }
+#todayView .pane { min-width:0; margin:0; padding:18px }
+#todayView h2 { font-size:17px; margin:0; letter-spacing:-.3px }
+#todayView .row { flex-wrap:wrap; gap:6px; margin:0 }
+#todayView small,.shortcuts small { display:block; font-size:12px; color:var(--muted); line-height:1.55 }
+#todayView small.warn { color:var(--red) }
+#todayView .line { width:100%; padding:11px 2px; min-height:51px; text-align:left }
+#todayView .line div,.shortcuts button { overflow-wrap:anywhere }
+#todayView .line b { white-space:nowrap; font-size:14px }
+#todayView .readout { margin:10px 0 2px }
+#traceValue { font-size:22px; font-variant-numeric:tabular-nums }
+#traceNote { padding-top:8px }
+#todayView .reserveKey { color:var(--amber) }
+.plot { position:relative; height:158px; margin:0 6px; isolation:isolate }
+.plot svg,.plot input { position:absolute; inset:0; width:100%; height:100%; margin:0; padding:0 }
+.plot input { cursor:crosshair; opacity:0 }
+.plot:focus-within { outline:2px solid var(--accent); outline-offset:3px }
+#cursor { position:absolute; top:0; bottom:0; width:1px; background:var(--accent); pointer-events:none }
+#cursor i { position:absolute; width:12px; height:12px; border:2px solid var(--surface); background:var(--accent); border-radius:50%; transform:translate(-50%,-50%) }
+.shortcuts { grid-column:1/-1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px }
+.shortcuts button { display:block; min-width:0; padding:15px 18px; text-align:left; height:auto }
+.shortcuts b { display:block; margin-bottom:5px; color:var(--accent); font-size:15px }
+#form .remember { display:flex; flex-direction:row; align-items:center; gap:10px; cursor:pointer; padding:8px 0; overflow-wrap:anywhere }
+#form .remember input { width:18px; height:18px; min-height:18px; flex:none; margin:0; accent-color:var(--accent) }
+.ratio { height:9px; border-radius:10px; overflow:hidden; background:var(--violet); margin:12px 0 }
+.ratio i { display:block; height:100%; background:var(--accent) }
+.goalTile { min-width:0; display:grid; gap:6px; align-content:start }
+.goalTile button { width:100% }
+@media(max-width:1020px) {
+  #todayView { grid-template-columns:1fr }
+  .shortcuts { gap:8px }
+}
+@media(max-width:690px) {
+  #todayView .pane { padding:13px }
+  .shortcuts { grid-template-columns:1fr }
+  #todayView .line { flex-wrap:wrap }
+  #todayView .line b { margin-left:auto }
+}
+[hidden] {display:none!important}
+.comparisonGrid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 12px }
+.comparisonGrid label { min-width:0 }
+.comparisonGrid label:last-child { grid-column:1/-1 }
+#compareResult strong { display:block; margin-top:10px; font-size:16px }
+@media(max-width:500px) { .comparisonGrid { grid-template-columns:1fr } }
+
+#form .walletLine { display:grid; grid-template-columns:minmax(0,1fr) minmax(110px,35%); align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); margin:0 }
+.walletLine span { overflow-wrap:anywhere; color:var(--fg); font-size:14px; font-weight:600 }
+.walletLine small { display:block; font-size:12px; font-weight:400; margin-top:4px }
+.walletLine input { text-align:right; font-variant-numeric:tabular-nums; min-width:0; margin:0 }
+.walletTotal strong { font-size:20px }
+.walletTools,.prefTabs { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 16px }
+.walletTools button,.prefTabs button { flex:1 1 auto }
+#payments, #detail { scroll-margin-top:135px }
+#firstOperation { font-size:12px; min-height:30px; margin:0 0 6px }
+#form .prefTabs { width:100%; padding:4px }
+#form [data-pane] { padding-bottom:6px }
+#form [data-pane] summary { cursor:pointer; padding:12px 0; color:var(--accent) }
+@media(max-width:540px) {
+  #form .prefTabs button { flex-basis:44% }
+  .walletTotal .row { flex-wrap:wrap }
+  #payments, #detail { scroll-margin-top:210px }
+}
+#modal form:has(#walletTotal) > button.primary:last-child { position:sticky; bottom:0; z-index:1; box-shadow:0 10px 0 8px var(--surface) }
+#form:has(#walletTotal) summary { cursor:pointer; color:var(--accent); margin:10px 0 }
+#form:has(#walletTotal) .walletLine {padding:6px 0}
+#form:has(#walletTotal) .walletLine input {margin:0}

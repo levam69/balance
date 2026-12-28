@@ -1,0 +1,43 @@
+.trialStatus{padding:13px 15px;border-radius:12px;font-weight:650;line-height:1.55;margin-top:12px;overflow-wrap:anywhere}
+.trialStatus.bad{color:var(--red);background:var(--redbg)}
+.trialStatus.care{color:var(--amber);background:var(--amberbg)}
+.trialStatus.ok{color:var(--green);background:var(--greenbg)}
+#trialResult strong,.limitProof strong{font-variant-numeric:tabular-nums;text-align:right;overflow-wrap:anywhere}
+#form:has(.limitProof){display:grid;gap:12px}
+#form:has(.limitProof)>*{margin:0}
+.limitProof .row{padding-block:5px}
+.limitProof .row:last-of-type strong{color:var(--accent)}
+.limitProof .row:last-child{padding-top:10px;border-top:1px solid var(--line)}
+#undoTab:disabled{opacity:.42;cursor:default}
+.forecastParts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.forecastParts>div{background:var(--soft);border-radius:11px;padding:12px;overflow-wrap:anywhere}
+.forecastParts strong{font-size:17px;display:block;margin:5px 0}
+.forecastParts small{display:block;color:var(--muted)}
+/* Shared dialog list rhythm. Native section cards need their own inset. */
+#form>section:not([data-pane]):not(.pane){padding:14px;margin:12px 0}
+#form>section>h3:first-child{margin:0 0 8px;line-height:1.35}
+#form .line{min-height:48px;gap:12px;white-space:normal;overflow-wrap:anywhere;text-align:left;padding:12px 8px}
+#form .line>div{min-width:0}
+#form .line small{line-height:1.45;margin-top:4px}
+#form>.line:first-child{border-top:none}
+#form>.line+.wide,#form>details+.wide{margin-top:12px}
+#form .attentionGroup{background:var(--soft);border:0;box-shadow:none;border-radius:14px}
+#form .attentionGroup h3{color:var(--accent);font-size:14px}
+#form .attentionGroup .line{margin:0;border:0;border-radius:10px;background:var(--surface);padding:12px}
+#form .attentionGroup .line+.line{margin-top:8px}
+#form .attentionGroup .line:hover,#form>.line:hover{background:var(--hover)}
+#form .attentionGroup .line>b:last-child{font-size:18px;color:var(--accent)}
+.attentionGroup details{padding:8px 0}
+#quickCats button{overflow-wrap:anywhere;white-space:normal;max-width:100%}
+
+@media(max-width:600px){.forecastParts{grid-template-columns:1fr}}
+
+.skipMain{position:fixed;top:-150px;left:8px;z-index:10;background:var(--surface);color:var(--accent);padding:12px}
+.skipMain:focus{top:8px}
+:where(button,input,textarea,select,summary,a):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.moneyTile button:focus-visible{outline-color:white}
+dialog{overscroll-behavior:contain}
+button,summary{touch-action:manipulation}
+.historyLine{content-visibility:auto;contain-intrinsic-size:auto 72px}
+.historyLine b,.guideResult b{font-variant-numeric:tabular-nums}
+.guide h2{text-wrap:balance}

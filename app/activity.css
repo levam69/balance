@@ -1,0 +1,14 @@
+.activity,.movement,.moveChoice,.splitDetails {
+  padding:12px 14px; border:1px solid var(--line);border-radius:12px;
+  background:var(--surface); margin:10px 0; overflow-wrap:anywhere; min-width:0;
+}
+.activity b,.activity small,.movement small,.cardLine>small,.moveChoice small {
+  display:block; line-height:1.55; margin:4px 0;
+}
+.activity button {margin-top:8px}
+#form .moveChoice label {margin:0}
+#form .moveChoice select {max-width:100%;text-overflow:ellipsis}
+.splitDetails summary {cursor:pointer;font-weight:600;color:var(--accent)}
+.splitDetails[open] {max-height:300px;overflow:auto}
+.movement .row {gap:6px;flex-wrap:wrap}
+#changeList,#moveList {min-width:0}

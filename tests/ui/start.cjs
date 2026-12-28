@@ -1,0 +1,21 @@
+require('./harness.cjs')(async({assert,p,$,ready,go,field,submit,size,fits,close,snap,errors})=>{
+  await ready();await size(375);await fits('start');
+  const step=i=>$('.guide:visible nav [data-id="'+i+'"]').click();
+  await go('balance');await field('loose','15000');await submit();
+  await step(1);await $('#setupProgress [data-action=family]').click();await field('net','60000');await field('day','10');await submit();
+  await step(2);await fits('debts');await step(3);assert.match(await $('.guideResult').innerText(),/15\s*000/);
+  await $('.guide:visible footer [data-id=finish]').click();await ready();await p.reload();await ready();
+  assert.equal(await $('.guide:visible').count(),0);
+  await go('add');await field('title','Тест');await field('fact','125');await $('details:has([name=comment]) summary').click();await field('comment','один раз');await submit();
+  await go('repeatExpense');assert.equal(await $('[name=comment]').inputValue(),'');
+  assert.equal(await $('[name=fact]').inputValue(),'125');await submit();
+  assert.equal((await snap()).actual,1475000);
+  await $('#feedTab').click();await $('#flowMore summary').click();await $('#flowMin').fill('120');await $('#flowMax').fill('130');
+  await fits('history');await $('#flowChoose').click();await $('#flowAll').check();
+  await $('#flowNewCategory').fill('Книги');await $('#flowComment').fill('Группа');await $('#flowApply').click();await ready();
+  await p.reload();await ready();await $('#feedTab').click();await $('#searchActivity').fill('Группа');
+  assert.equal(await $('#flowRows .bankRow').count(),2);await close();
+  await $('#undoTab').click();await ready();await $('#feedTab').click();await $('#searchActivity').fill('Группа');
+  assert.equal(await $('#flowRows .bankRow').count(),0);await close();assert.equal((await snap()).actual,1475000);
+  assert.deepEqual(errors,[]);console.log('OK first launch, repeat, history range filters, bulk edit, undo and persistence');
+});

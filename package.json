@@ -1,0 +1,21 @@
+{
+  "name": "balance-desktop-tests",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "version": "2.2.0",
+  "scripts": {
+    "test": "node tests/run-core.cjs",
+    "test:ui": "node tests/run-ui.cjs",
+    "test:vault": "node tests/vault/restore.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "generate": "node src/emit-limits.mjs"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "devDependencies": {
+    "playwright-core": "1.62.1",
+    "typescript": "5.9.3"
+  }
+}

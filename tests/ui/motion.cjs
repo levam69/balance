@@ -1,0 +1,33 @@
+require('./harness.cjs')(async({assert,p,$,ready,go,field,submit,close,errors})=>{
+  await ready();
+  await p.emulateMedia({reducedMotion:'no-preference'});
+  await p.evaluate(()=>{
+    window.effects=[];
+    document.addEventListener('animationstart',e=>effects.push(e.animationName));
+  });
+  await go('settings');
+  await $('[data-pref=view]').click();
+  await $('details:has([name=slot]) summary').click();
+  await go('demo');
+  await ready();
+  await go('stats');
+  await go('now');
+  const fill=()=>$('.cashBudget i i').evaluate(el=>el.style.getPropertyValue('--used'));
+  const before=await fill();
+  await go('add');
+  await field('title','Тест');
+  await field('fact','155');
+  await submit();
+  assert.notEqual(await fill(),before);
+  await p.waitForFunction(()=>effects.includes('budget-change'),null,{timeout:2500});
+  assert.ok(await p.evaluate(()=>effects.includes('panel-in')&&effects.includes('shade-in')));
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await p.evaluate(()=>{effects.length=0});
+  await go('stats');
+  await go('now');
+  await go('add');
+  await close();
+  assert.deepEqual(await p.evaluate(()=>effects),[]);
+  assert.deepEqual(errors,[]);
+  console.log('OK panel, backdrop, spending bar and reduced motion');
+});

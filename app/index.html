@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Баланс — личные финансы</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="layout.css" />
+    <link rel="stylesheet" href="overview.css" />
+    <link rel="stylesheet" href="planning.css" />
+    <link rel="stylesheet" href="today.css" />
+    <link rel="stylesheet" href="repay.css">
+    <link rel="stylesheet" href="deposits.css">
+    <link rel="stylesheet" href="universal.css">
+    <link rel="stylesheet" href="activity.css">
+    <link rel="stylesheet" href="bank.css">
+    <link rel="stylesheet" href="history.css">
+    <link rel="stylesheet" href="onboarding.css">
+    <link rel="stylesheet" href="daily.css"><link rel="stylesheet" href="comfort.css">
+  </head>
+  <body>
+    <a class="skipMain" href="#content">Перейти к содержимому</a>
+    <header>
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 36 36" aria-hidden="true">
+          <rect width="36" height="36" rx="11" fill="#81edca"/>
+          <path d="M8 26V15l9-5v11z" fill="#0d2737"/><path d="M19 26V11l9-5v15z" fill="#146252"/>
+        </svg>
+        Баланс
+      </div>
+      <nav class="sections" aria-label="Разделы">
+          <button data-action="now" class="" id="nowTab" aria-keyshortcuts="Alt+1" title="Сегодня">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 10l9-7 9 7v10H15v-7H9v7H3z" /></svg
+            ><span>Сегодня</span></button>
+        <button data-action="home" class="" id="homeTab" title="Календарь">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path
+              d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2 M3 10h18 M7 3v4 M17 3v4 M8 15h1 M14 15h1"
+            /></svg
+          ><span>Календарь</span></button
+        ><button data-action="stats" class="" id="statsTab" title="Аналитика">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 20h18 M6 16v-5 M12 16V4 M18 16V8" /></svg
+          ><span>Аналитика</span></button
+        ><button data-action="debts" class="" id="debtsTab" title="Кредиты">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path
+              d="M5 5h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2 M3 10h18 M7 15h3"
+            /></svg
+          ><span>Кредиты</span>
+        </button>
+        <button data-action="plans" id="plansTab" title="Бюджеты, цели и подписки">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <circle cx="12" cy="12" r="5" />
+            <path d="M12 12 21 3" /></svg
+          ><span>Планы</span>
+        </button>
+        <button data-action="savings" id="savingsTab" title="Вклады">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <ellipse cx="12" cy="5.5" rx="8" ry="3" />
+            <path d="M4 5.5v13c0 4 16 4 16 0v-13 M4 12c0 4 16 4 16 0" /></svg
+          ><span>Вклады</span>
+        </button>
+      </nav>
+      <nav class="manage" aria-label="Управление">
+        <button data-action="incomePlan" title="Доходы" aria-label="Доходы"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M17 3 6 14m0-9v9h9M3 17v4h18v-4"/></svg><span>Доходы</span></button>
+        <button data-action="feed" title="История операций" aria-label="История операций" id="feedTab" aria-keyshortcuts="Alt+O"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg><span>Операции</span></button>
+        <button data-action="undoLast" title="Отменить последнее изменение" aria-label="Отменить последнее изменение" id="undoTab" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5L3 11l6 6M3 11h11a6 6 0 016 6v2"/></svg><span>Отменить</span></button>
+        <button data-action="accounts" class="" id="accountsTab" aria-label="Счета" title="Счета">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M20 8H5a2 2 0 010-4h13v4 M3 6v12a2 2 0 002 2h15V8 M20 12h-5a2 2 0 000 4h5" /></svg
+          ><span>Счета</span></button
+        ><button data-action="family" class="" id="familyTab" aria-label="Профиль и зарплата" title="Профиль и зарплата">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path
+              d="M9 12a4 4 0 100-8 4 4 0 100 8 M2 20a7 6 0 0114 0 M16 5a3 3 0 010 6 M18 14q4 1 4 6"
+            /></svg
+          ><span>Профиль</span></button
+        ><button data-action="backup" class="" id="backupTab" aria-label="Резервная копия" title="Копия">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 10a8 8 0 111 7 M4 4v6h6 M12 8v5l3 2" /></svg
+          ><span>Копия</span></button
+        ><button data-action="settings" class="" id="settingsTab" aria-label="Настройки" title="Настройки">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path
+              d="M4 7h6 M14 7h6 M4 17h3 M11 17h9 M14 7a2 2 0 11-4 0 2 2 0 114 0 M11 17a2 2 0 11-4 0 2 2 0 114 0"
+            /></svg
+          ><span>Настройки</span>
+        </button>
+      </nav>
+      <button data-action="theme" class="" id="themeTab" title="Тёмная тема">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M20 15A9 9 0 019 3a9 9 0 1011 12" /></svg
+        ><span>Тёмная тема</span>
+      </button>
+    </header>
+    <main id="content" tabindex="-1">
+      <div class="notice" id="storage" role="status"></div>
+      <p id="startup">Открываем локальную базу. Для запуска откройте Balance.exe из папки приложения.</p>
+      <div class="row tools">
+        <div id="clock">
+          <button data-action="notify" id="notifyTab" aria-label="Центр уведомлений" title="Центр уведомлений">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 10a7 7 0 0 1 14 0q0 5 2 7H3q2-2 2-7M9 19q3 4 6 0" /></svg
+            ><span id="notifyCount" hidden></span>
+          </button>
+<small id="dateNow"></small>
+          <button id="privacy" aria-keyshortcuts="Alt+H" type="button" data-action="privacy" aria-pressed="false" title="Показать или скрыть суммы (Alt+H)" aria-label="Скрыть суммы">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/>
+            </svg>
+          </button>
+            <button type="button" id="exitDemo" hidden data-action="exitDemo">Выйти из демо</button>
+            <div class="scopeSwitch" role="group" aria-label="Бюджет">
+            <button type="button" data-action="switchBudget" data-id="personal" id="personalTab">Личный</button>
+            <button type="button" data-action="switchBudget" data-id="family" id="householdTab">Семейный</button>
+            <button type="button" data-action="personSummary" id="personTab" aria-haspopup="dialog" title="Открыть обзор участника" hidden>Партнёр</button>
+          </div>
+        </div>
+        <nav class="actions" aria-label="Добавить операции">
+          <button data-action="import" class="" id="importTab" title="Импорт">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 3v11 M7 9l5 5 5-5 M4 14v5a2 2 0 002 2h12a2 2 0 002-2v-5" /></svg
+            ><span>Импорт</span></button
+          ><button data-action="deposit" class="plus" id="depositTab" aria-keyshortcuts="Alt+I" title="Пополнение">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M18 6L6 18 M6 8v10h10" /></svg
+            ><span>Пополнение</span></button
+          ><button data-action="add" class="primary" id="addTab" aria-keyshortcuts="Alt+N" title="Расход">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 5v14 M5 12h14" /></svg
+            ><span>Расход</span>
+          </button>
+        </nav>
+      </div>
+      <div id="analytics" hidden></div>
+      <div id="planning" hidden></div>
+      <div id="loans" hidden></div>
+      <div id="savings" hidden></div>
+      <section id="memberView" hidden></section>
+      <div id="home">
+        <section id="setupProgress" class="guide" aria-label="Настройка бюджета" hidden></section>
+        <section id="onboard" class="guide" aria-label="Первый запуск" hidden></section>
+        <div class="row intro">
+          <h1>Платёжный календарь</h1>
+          <button class="subtle" data-action="settings" id="period" title="Изменить срок прогноза"></button>
+        </div>
+        <div id="dueNow"></div>
+        <button type="button" class="forecastCheck" id="forecastCheck" data-action="health" hidden></button>
+        <div id="daily"></div>
+        <div class="notice" id="warning" role="status"></div>
+        <div class="cards" id="metrics"></div>
+        <div id="todayView" hidden></div>
+        <div class="layout">
+          <section id="monthPanel">
+            <div class="row bar">
+              <nav class="paging" aria-label="Выбор месяца">
+                <button class="arrow" data-action="prev" aria-label="Предыдущий месяц">‹</button>
+                <button id="pickMonth" data-action="pickMonth"></button>
+                <button class="arrow" data-action="next" aria-label="Следующий месяц">›</button>
+              </nav>
+              <nav class="tabs" aria-label="Вид календаря">
+                <button data-action="calendar" id="calendar">Месяц</button
+                ><button data-action="list" id="list">Список</button>
+              </nav>
+            </div>
+            <button id="firstOperation" class="subtle" data-action="earliest" hidden></button>
+            <div id="outside" hidden></div>
+            <div id="body"></div>
+            <div class="legend">
+              <span class="plus">Доход</span><span class="loan">Кредит</span><span class="minus">Трата</span
+              ><span class="subscription">Подписки</span><span>Остаток к вечеру, ₽</span>
+            </div>
+          </section>
+          <aside id="detail"></aside>
+        </div>
+      </div>
+      <footer id="foot"></footer>
+    </main>
+    <div role="status" id="toast" hidden></div>
+    <dialog id="modal" aria-labelledby="heading">
+      <div class="row">
+        <h2 id="heading"></h2>
+        <button class="close" data-action="close" aria-label="Закрыть">×</button>
+      </div>
+      <form id="form" autocomplete="off"></form>
+    </dialog>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,15 @@
+import type {Ledger,Owned,Entry,Account} from './model.js';
+export const state:Ledger, start:string,end:string,who:string[];
+export function today():string;
+export function through():string;
+export function monthEnd(s:string):string;
+export function offset(s:string,n:number):string;
+export function iso(d:Date):string;
+export function parse(s:string):Date;
+export function pad(n:number):string;
+export function validDate(s:unknown):boolean;
+export function amountOk(s:unknown):boolean;
+export function categoryOf(r:Entry):string;
+export function ownerOf(r:Owned):string;
+export function accountTitle(a:Account):string;
+export function historyStart(s:Ledger):string;

@@ -1,0 +1,21 @@
+.guide{background:var(--surface);border:1px solid var(--line);border-radius:18px;margin:12px 0 18px;padding:clamp(14px,3vw,30px);box-shadow:var(--shadow);overflow-wrap:anywhere}
+.guideHeader,.guide footer,.guideActions,.recentLine{display:flex;align-items:center;gap:12px}
+.guideHeader,.guide footer{justify-content:space-between;flex-wrap:wrap}
+.guideHeader{color:var(--muted);font-weight:600}
+.guide nav,.guideResult{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:22px 0}
+.guide nav button{border:0;background:var(--soft);color:var(--muted);display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px}
+.guide nav button span{font-variant-numeric:tabular-nums}
+.guide nav button[aria-current]{background:var(--tint);color:var(--accent);box-shadow:inset 0 -3px var(--accent)}
+.guideBody{padding:10px 0 28px}
+.guideBody h2{font-size:clamp(20px,2.4vw,27px);line-height:1.2;margin:5px 0}
+.guideBody p{max-width:65ch;line-height:1.5;color:var(--muted)}
+.guideResult{grid-template-columns:repeat(3,minmax(0,1fr))}
+.guideResult div{padding:12px;background:var(--soft);border-radius:12px}
+.guideResult b{display:block;font-size:17px;margin-top:6px}
+.guide footer{padding-top:12px;border-top:1px solid var(--line)}
+.guideActions{flex-wrap:wrap;margin-top:20px}
+.guide button{white-space:normal;height:auto}
+.guideRestart{grid-column:1/-1;justify-self:center}
+.recentLine .bankRow{flex:1;min-width:0}
+.repeatBuy{color:var(--accent);font-size:20px;flex-shrink:0;min-width:36px;padding:4px 6px}
+@media(max-width:600px){.guide nav button{flex-direction:column;font-size:12px;padding:6px 2px;gap:3px}.guideResult{grid-template-columns:1fr}.guideActions button{flex-grow:1}.guideHeader button{font-size:12px;padding:5px}.recentLine{gap:4px}}

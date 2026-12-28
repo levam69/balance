@@ -1,0 +1,122 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Баланс · Windows x64</title>
+<style>
+body{max-width:980px;margin:auto;padding:3rem 5vw;color:#193536;background:#f7faf9;font:17px/1.6 system-ui,sans-serif}
+h1,h2,h3{line-height:1.2;letter-spacing:-.03em}h1{font-size:3rem;margin:0}h2{font-size:2rem;margin-top:2rem}
+a{color:#046b60;text-underline-offset:4px}a:hover{color:#9e4517}a[id]{display:block}
+img{width:100%;border-radius:14px;box-shadow:0 10px 32px #1232;margin:1em 0;cursor:zoom-in}
+div+p,div+p+p{text-align:center}div+p strong a{display:inline-block;background:#08685c;color:white;text-decoration:none;padding:.65rem 1rem;border-radius:12px}
+div+p strong a:hover{background:#08483f}pre{overflow:auto;background:#173334;color:white;padding:1rem;border-radius:10px}
+table{width:100%;border-collapse:collapse;background:white}td,th{text-align:left;padding:.65rem;border-bottom:1px solid #dae7e3;vertical-align:top}th{background:#daeee8}
+blockquote{border-left:4px solid #cf9931;margin:1rem 0;padding-left:1rem}li{margin:.5rem 0}
+@media(max-width:600px){body{font-size:15px}td{padding:6px;overflow-wrap:anywhere}}
+</style><body><div align="center">
+<h1 id="section">Баланс</h1>
+<p><strong>Сколько можно потратить сегодня, чтобы хватило до зарплаты?</strong></p>
+<p>Личный и семейный бюджет для Windows. Работает локально, без регистрации и подключения к банку.</p>
+<p><strong>2.2.0</strong>　·　Windows x64　·　Русский интерфейс　·　<a href="LICENSE.txt">MIT</a></p>
+</div>
+<p><strong><a href="https://github.com/levam69/balance/releases/download/v2.2.0/Balance-2.2.0-Windows-x64.zip">Скачать Баланс для Windows x64 · ZIP</a></strong> · <a href="README.txt">Руководство</a> · <a href="CHANGELOG.md">Что нового</a></p>
+<p><a href="#quick-start">Быстрый старт</a> · <a href="#features">Возможности</a> · <a href="#privacy">Приватность</a> · <a href="#development">Разработка</a> · <a href="BUILD.md">Сборка</a></p>
+<p><a href="docs/screenshots/today.png"><img src="docs/screenshots/today.png" alt="Главный экран Баланса с доступной суммой на сегодня, планом платежей и расходами по категориям" /></a></p>
+<p>На примере выше на счетах <strong>114 660 ₽</strong>, а на сегодня осталось <strong>2 874,40 ₽</strong>. Разница складывается из будущих обязательств, резерва, накоплений и бюджета на следующие дни. Нажмите на дневную сумму, чтобы посмотреть расчёт, или выберите <strong>«Проверить покупку»</strong>, чтобы оценить трату до оплаты.</p>
+<p>Все снимки сделаны в <a href="tests/ui/showcase.cjs">изолированном демопрофиле</a> с вымышленными данными.</p>
+<p><a id="quick-start" name="quick-start"></a></p>
+<h2 id="section-1">Быстрый старт</h2>
+<p>Для запуска нужны Windows x64, .NET Framework 4.8 и Microsoft Edge WebView2 Runtime.</p>
+<p><strong>Готовая сборка.</strong> <a href="https://github.com/levam69/balance/releases/download/v2.2.0/Balance-2.2.0-Windows-x64.zip">Скачайте архив с Balance.exe</a>. В Проводнике выберите <strong>Извлечь всё</strong> и запустите <strong>Balance.exe</strong> из распакованной папки. Оставьте три библиотеки DLL и папку <a href="app/">app</a> рядом с программой. Выберите папку, доступную для записи.</p>
+<p><strong>Если вы скачали исходный код</strong>, откройте PowerShell в корне проекта. При первой сборке понадобится интернет для загрузки WebView2 SDK из NuGet.</p>
+<pre><code class="language-powershell">./src/build.ps1
+./dist/Balance/Balance.exe
+</code></pre>
+<ol>
+<li><strong>Укажите свои деньги.</strong> Добавьте счета и наличные. Кредитный лимит учитывается отдельно.</li>
+<li><strong>Задайте ритм доходов.</strong> В профиле укажите зарплату после налогов и даты выплат.</li>
+<li><strong>Внесите обязательства.</strong> Добавьте кредиты и регулярные расходы. Укажите резерв и цели.</li>
+<li><strong>Откройте «Сегодня».</strong> После каждой покупки и пополнения приложение пересчитает доступную сумму.</li>
+</ol>
+<p>Для знакомства без ввода своих данных откройте <strong>Настройки → Вид и ввод → Профили и демо</strong>. Подробные инструкции собраны в <a href="README.txt">руководстве пользователя</a>.</p>
+<p><a id="features" name="features"></a></p>
+<h2 id="section-2">Возможности</h2>
+<table>
+<thead>
+<tr>
+<th>Задача</th>
+<th>Как помогает Баланс</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Дожить до следующего поступления</td>
+<td>Календарь показывает остаток по дням и предупреждает о дефиците. Неиспользованный лимит переносится в пределах недели с учётом обязательств и защищённых целей.</td>
+</tr>
+<tr>
+<td>Вести общий бюджет</td>
+<td>Личный и семейный режимы отдельно пересчитывают доступные деньги, доходы и расходы. Можно распределять совместные покупки между участниками.</td>
+</tr>
+<tr>
+<td>Разобрать выписку</td>
+<td>Импорт XLSX и CSV с настройкой столбцов, шаблонами и предварительной сверкой. Неоднозначные совпадения можно проверить вручную.</td>
+</tr>
+<tr>
+<td>Отследить подписки</td>
+<td>По повторяющимся списаниям приложение предлагает регулярные платежи. Подписки выделены в календаре жёлтым.</td>
+</tr>
+<tr>
+<td>Выбрать кредит для доплаты</td>
+<td>Помощник сравнивает возможную экономию, показывает остаток после платежа и позволяет рассчитать план к выбранной дате.</td>
+</tr>
+<tr>
+<td>Копить на цель</td>
+<td>Можно задать сумму и срок, защитить накопления от повседневных расходов и следить за изменением капитала по месяцам.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="section-3">Фактические расходы и прогноз</h3>
+<p>Сравните, на что уже ушли деньги и как могут распределиться будущие траты. Покупки с кредитки учитываются в день покупки. Погашение задолженности отдельно отражается в движении денег.</p>
+<p><a href="docs/screenshots/analytics.png"><img src="docs/screenshots/analytics.png" alt="Светлая тема. Расходы за месяц и прогноз по категориям" /></a></p>
+<h3 id="section-4">Вклады и проценты</h3>
+<p>Выберите капитализацию, ежемесячную выплату на счёт или возврат с процентами в конце срока. Расчётные проценты на вкладе видны в капитале. Для зачисления на счёт можно связать выплату с уже импортированной операцией.</p>
+<p><a href="docs/screenshots/deposits.png"><img src="docs/screenshots/deposits.png" alt="Тёмная тема. Три вклада с разными способами начисления процентов" /></a></p>
+<blockquote>
+<p>Прогноз опирается на введённые суммы и даты. При задержке дохода обновите план. Перед досрочным погашением или закрытием вклада сверьте сумму с банком. Программа не выполняет банковские переводы.</p>
+</blockquote>
+<p><a id="privacy" name="privacy"></a></p>
+<h2 id="section-5">Приватность</h2>
+<p>Данные хранятся локально в папке <code>data</code>. Для переноса на другой компьютер создайте защищённую паролем копию в разделе <strong>«Копия»</strong> и восстановите её в новом экземпляре программы. Храните пароль отдельно.</p>
+<p>В отчётах об ошибках используйте демопрофиль и вымышленные операции. Не прикладывайте базу, выписки, резервные копии или снимки экрана с личными данными.</p>
+<p><a id="development" name="development"></a></p>
+<h2 id="section-6">Разработка</h2>
+<p>Окно приложения написано на C# и использует WinForms и WebView2. Интерфейс работает на HTML, CSS и JavaScript, расчёты реализованы в том числе на TypeScript. Для хранения используется SQLite.</p>
+<table>
+<thead>
+<tr>
+<th>Каталог</th>
+<th>Содержимое</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="app/">app</a></td>
+<td>Интерфейс и готовые к запуску модули</td>
+</tr>
+<tr>
+<td><a href="src/">src</a></td>
+<td>Исходники Windows-приложения, расчёты, сборка и тесты модели</td>
+</tr>
+<tr>
+<td><a href="tests/">tests</a></td>
+<td>Проверки интерфейса, импорта и восстановления профилей</td>
+</tr>
+</tbody>
+</table>
+<p>Для проверки установите Node.js 24 и npm. После сборки выполните в корне проекта</p>
+<pre><code class="language-powershell">npm ci --ignore-scripts --no-audit --no-fund
+npm run typecheck
+npm test
+npm run test:vault
+npm run test:ui
+</code></pre>
+<p>После изменения расчётов в TypeScript выполните <code>npm run generate</code> и пересоберите приложение по <a href="BUILD.md">инструкции</a>. Для тестов интерфейса используются отдельные профили.</p>
+<p><a href="QA.md">Проверки</a> · <a href="CHANGELOG.md">История изменений</a> · <a href="LICENSE.txt">Лицензия MIT</a> · <a href="LICENSE-WebView2.txt">Условия WebView2</a> · <a href="NOTICE.txt">Уведомления о сторонних компонентах</a></p>
+</body></html>

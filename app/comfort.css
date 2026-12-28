@@ -1,0 +1,133 @@
+button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+#form details>summary{cursor:pointer;min-height:36px;padding:8px 0}
+#form button.wide{white-space:normal;height:auto;min-height:40px;text-wrap:balance}
+.byOwner .breakdown{display:flex;flex-wrap:wrap;gap:8px}
+.byOwner .breakdown>*{flex:1 0 90px}
+
+/* Keep the two money summaries in view, then show tiles in reading order. */
+#todayView .moneyTile{gap:7px;padding-block:16px}
+#todayView .moneyTile .limitSettings{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#d1e8e2;line-height:1.45;font-size:13px;min-height:38px;white-space:normal}
+#todayView .limitSettings span:last-child{color:white;white-space:nowrap;font-weight:600}
+
+#todayView .cashBudget>i{height:7px;margin:3px 0}
+#todayView .shortcuts{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+#todayView .categoryKey{display:grid;gap:0}
+#todayView .categoryKey small{display:flex;align-items:center;gap:8px;font-size:14px;padding-block:8px}
+#todayView .categoryKey i{flex:none;margin:0}
+#todayView .categoryKey span{overflow-wrap:anywhere}
+#todayView .categoryKey b{margin-left:auto;color:var(--fg);font-weight:600;white-space:nowrap}
+#todayView .emptyAction{border-radius:12px;background:var(--soft);padding:14px;margin-top:12px}
+#todayView .emptyAction p{color:var(--muted);margin:0 0 8px;line-height:1.45}
+#todayView .emptyAction button{color:var(--accent);white-space:normal;min-height:38px;padding:8px 10px;margin:2px 0}
+#todayView .paymentSum{padding-block:7px}
+#todayView .recentLine+.recentLine{border-top:1px solid var(--line)}
+#todayView .agenda .line{min-width:0;gap:10px}
+#todayView .agenda .line div{min-width:0}
+#todayView .bankRow{grid-template-columns:auto minmax(0,1fr) minmax(0,max-content)}
+#todayView .bankRow span:last-child{max-width:15em}
+#homeBlocks{list-style:none;padding:6px 12px;border-radius:12px;background:var(--soft)}
+#homeBlocks li{display:flex;align-items:center;gap:6px;padding:6px 0}
+#homeBlocks li+li{border-top:1px solid var(--line)}
+#homeBlocks span{flex:1}
+#homeBlocks button{padding:5px;width:38px;min-height:38px;font-size:18px}
+.srOnly{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#form [data-pane]{border:0;box-shadow:none;background:transparent;padding:0 0 6px}
+#form [data-pane]>label{margin:10px 0}
+#form [data-pane]>small{display:block;color:var(--muted);line-height:1.45;margin:4px 0 12px}
+#modal{scroll-padding-top:72px;overscroll-behavior:contain}
+#modal button,#modal label{overflow-wrap:anywhere}
+#modal summary{line-height:1.45}
+#form :is(input,textarea,select){scroll-margin-block:8px}
+#form .prefTabs button:focus-visible{outline-offset:-3px}
+@media(max-width:740px){
+  #todayView{gap:12px}
+  #todayView .moneyTile{gap:7px}
+  #todayView .bankRow span:last-child{max-width:38vw}
+  #todayView .bankRow b{white-space:normal}
+  #todayView .agenda .line b{max-width:42%;white-space:normal;text-align:right}
+  #todayView .moneyTile .limitSettings{font-size:12px}
+  .cashTitle strong{font-size:15px}
+  .moneyTile .cashTitle{gap:6px;font-size:13px}
+  .cashBudget>b{font-size:30px}
+  .monthValues{margin:8px 0;padding-bottom:10px}
+  #todayView .categoryKey b{white-space:normal;text-align:right}
+  #todayView .categoryKey small{font-size:12px}
+  #toast{font-size:12px;padding:9px 10px}
+  #modal{--dialog-space:14px}
+  #modal>.row{padding-block:10px}
+  #form .prefTabs{gap:4px;margin-bottom:12px}
+  #form .prefTabs button{padding:7px 4px;min-height:36px}
+}
+
+
+.memberGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:16px}
+.memberGrid .row{padding-block:7px;flex-wrap:wrap}
+.memberGrid .pane{min-width:0;overflow-wrap:anywhere}
+.memberGrid b{font-variant-numeric:tabular-nums}
+.memberGrid .line{text-align:left}
+.memberGrid .line small{display:block}
+#amountMode .tabs{display:flex;gap:6px;margin-bottom:12px}
+#amountMode .tabs button{flex:1}
+#form .wide+.wide{margin-top:8px}
+#form .walletTools button{margin:0}
+#form>.wide+h2,#form>details+h2{margin-block:20px 10px}
+#form input::placeholder,#form textarea::placeholder{color:var(--muted);opacity:1}
+#form:has([data-action=delayPay]) .row,#form:has([data-action=incomePlan]) .row{flex-wrap:wrap}
+.reportNote{margin:14px 0}
+.reportTotals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin:12px 0}
+.reportValue{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.reportValue b{display:block;font-size:clamp(18px,1.6vw,24px);letter-spacing:-.02em;color:var(--fg)}
+.reportValue b.minus{color:var(--red)}
+.reportValue b.plus{color:var(--green)}
+#subscriptionHint{margin-bottom:18px;padding:14px 16px;background:var(--amberbg);color:var(--amber);white-space:normal;text-align:left}
+#subscriptionHint:hover{border-color:var(--amber)}
+#form .row>h2,#heading{min-width:0;overflow-wrap:anywhere}
+#modal .close{flex:none}
+#form :is(input:not([type=checkbox],[type=radio]),select,textarea):focus{outline-offset:1px}
+@media(max-width:600px){
+  #form :is(input,textarea,select){font-size:16px}
+  .scopeSwitch button{min-height:36px}
+}
+
+.reportNote small{display:block;margin-top:6px}
+.reportNote p{margin:7px 0 0}
+#todayView .limitSettings span:first-child{overflow-wrap:anywhere;min-width:0;text-wrap:balance}
+.plastic[data-color=gold]{background:#916213}
+.plastic[data-color=blue]{background:#365b9d}
+.plastic[data-color=rose]{background:#9e3d57}
+.plastic[data-color=pine]{background:#12624e}
+.plastic:not(:empty){display:grid;place-items:center;color:white;font-style:normal}
+.plastic:not(:empty)::before,.plastic:not(:empty)::after{display:none}
+.compactMode #todayView{gap:10px}
+.compactMode #todayView .pane,.compactMode #todayView .moneyTile{padding:12px}
+.compactMode #todayView .bankRow{padding-block:7px}
+.compactMode .tools{padding-block:10px;margin-bottom:10px}
+.compactMode #todayView .moneyTile{gap:4px}
+@media(max-width:630px){
+  header .manage button,header #themeTab{min-width:30px}
+  .tools .actions button{min-height:40px}
+  #clock .scopeSwitch{flex:auto}
+}
+.early{margin:14px 0}
+.early summary{color:var(--accent);font-weight:600;cursor:pointer;padding:10px 0}
+.early .pane{margin:8px 0;padding:16px}
+.early h3{margin:0}
+#form .row span{overflow-wrap:anywhere;min-width:0}
+#form:has([data-action=cycle]) .row{flex-wrap:wrap}
+.subscription,.day .subscription{color:#654500;background:#ffdf71;border-radius:5px;padding:1px 4px;font-weight:700}
+.day .subscription{max-width:100%;padding-inline:2px}
+:root[data-theme=dark] .subscription{background:#534517;color:#ffe074}
+.legend{flex-wrap:wrap}
+#form .subPreset{margin:6px 0 10px;color:var(--fg);display:flex;align-items:center;gap:8px}
+.subPreset::before{content:"";width:10px;height:10px;background:#ffce32;border-radius:50%}
+.advice{margin:12px 0;padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow-wrap:anywhere}
+.advice h3{margin:5px 0 8px}
+.adviceGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.adviceGrid>div{background:var(--soft);border-radius:12px;padding:12px}
+.adviceGrid b,.advice small{display:block}
+.advice small{color:var(--muted);line-height:1.5}
+.advice details{margin:12px 0}
+.adviceGrid b{margin-top:5px;font-size:16px}
+.advice>p{margin:8px 0 14px}
+@media(max-width:850px){.adviceGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:460px){.advice{padding:12px}.adviceGrid>div{padding:9px}.adviceGrid b{font-size:14px}}

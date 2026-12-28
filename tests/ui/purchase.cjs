@@ -1,0 +1,20 @@
+require('./harness.cjs')(async ({assert,p,$,field,select,go,close,size,fits,ready,submit,snap,errors,shot})=>{
+  await ready();await size(1280);
+  await go('balance');await field('loose','15000');await submit();
+  const before=await snap();
+  await go('checkPurchase');await field('trial','16000');
+  assert.match(await $('#trialResult').innerText(),/не хватает/);
+  assert.match(await $('#trialResult').innerText(),/не хватит денег/);
+  await size(375);await fits('trial');await close();assert.deepEqual(await snap(),before);
+  await go('budget');await $('.limitProof').waitFor();await fits('limit explanation');
+  await go('checkPurchase');await field('trial','500');
+  const trial=await $('#trialResult').innerText();assert.match(trial.replace(/\s/g,''),/14500/);
+  await $('#useTrial').click();assert.equal(await $('[name=fact]').inputValue(),'500');
+  await field('category','Музеи');await field('title','Выставка');await submit();
+  assert.equal((await snap()).actual,1450000);
+  await go('add');assert.equal(await $('#quickCats button').first().innerText(),'Музеи');await close();
+  await go('notify');assert.match(await $('#form').innerText(),/Покупки выше лимита/);await fits('notices');await close();
+  await go('stats');await $('.forecastParts').waitFor();await fits('forecast breakdown');
+  await go('now');await size(1280);await shot('overview');await size(375);await shot('compact');
+  assert.deepEqual(errors,[]);console.log('OK trial without mutation, payment risk, handoff, category, alerts, forecast explanation');
+});

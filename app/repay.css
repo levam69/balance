@@ -1,0 +1,15 @@
+#repayResult{overflow-wrap:anywhere}
+.repayRow{padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.repayRow>div{min-width:0;flex:1 1 190px}
+.repayRow>b{margin-inline-start:auto}
+.repayMonths{overscroll-behavior:contain}
+#form .repayOption{min-width:0}
+#form .seriesPreview{margin:12px 0;overflow-wrap:anywhere}
+#fixedHint:not(:empty){display:block;color:var(--accent);line-height:1.5;margin:8px 0}
+.repayRow small,.repayOption small,.repayOption strong{display:block;margin:6px 0}
+#form .repayOption{margin:12px 0;padding:12px;overflow-wrap:anywhere;border-radius:12px;border:1px solid var(--line)}
+#form .repayOption.pick{background:var(--tint);border-color:var(--accent)}
+#repayResult .summary>small{display:block;margin-bottom:5px}
+.repayMonth {padding:8px 0;border-bottom:1px solid var(--line)}
+.repayMonth small{display:block;color:var(--muted)}
+.repayMonths {max-height:300px;overflow:auto}

@@ -1,0 +1,118 @@
+.bankHome #daily,.bankHome #metrics{display:none!important}
+#todayView{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+#todayView .pane{border-radius:18px;padding:20px;background:var(--surface);border:1px solid var(--line)}
+#todayView .subtle{padding:7px 4px;color:var(--accent)}
+#todayView .shortcuts{grid-template-columns:repeat(4,1fr)}
+
+.moneyTile{
+  background:linear-gradient(112deg,#0d2b40 10%,#104050 72%,#125350);
+  isolation:isolate;position:relative;overflow:hidden;
+  color:white;border-radius:20px;display:flex;flex-direction:column;justify-content:space-between;padding:18px 22px;gap:14px;min-width:0;
+}
+.moneyTile::before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background:repeating-radial-gradient(ellipse 46% 92% at 96% 0%,transparent 0 7px,#82f7cd52 8px,transparent 9px);
+  mask-image:linear-gradient(230deg,#000,transparent 44%);
+}
+.moneyTile button{border:0;background:transparent;color:inherit;text-align:left;padding:4px 0;border-radius:8px;font-size:14px}
+.moneyTile button:hover:not(:disabled){background:#ffffff14}
+.moneyTile .testSpend{background:#a0f7d8;color:#0d2b40;padding:10px 14px;text-align:center;line-height:1.35}
+.moneyTile .testSpend:hover:not(:disabled){background:#e2fff0}
+.moneyTile .testSpend span{margin-left:6px}
+.moneyTile .cashTitle{display:flex;align-items:center;gap:10px;font-weight:500;color:#d4e4ee;flex-wrap:wrap}
+.cashTitle span:last-child{margin-left:auto;font-size:13px;color:#a6f5da}
+.cashTitle strong{color:white;font-size:17px;font-weight:600;letter-spacing:-.02em;overflow-wrap:anywhere;white-space:normal}
+.cashBudget{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:6px;overflow-wrap:anywhere;white-space:normal}
+.cashBudget>span:first-child,.cashBudget>b{grid-column:1/-1}
+.cashBudget>span:first-child{color:#dbeaf2;font-weight:500}
+.cashBudget>b{font-size:clamp(32px,3vw,46px);line-height:1.12;letter-spacing:-.035em;color:#a0f7d8;margin-bottom:8px}
+.cashBudget span:last-child{text-align:right}
+.cashBudget>i{grid-column:1/-1;background:#ffffff30;height:6px;border-radius:9px}
+.cashBudget i i{display:block;border-radius:inherit;height:100%;background:#79edcc;clip-path:inset(0 calc(100% - var(--used)) 0 0 round 9px)}
+@media screen and (prefers-reduced-motion:no-preference){
+  .cashBudget i.changed{animation:budget-change 260ms ease-out}
+  @keyframes budget-change{from{clip-path:inset(0 calc(100% - var(--before)) 0 0 round 9px)}}
+}
+.cashBudget span:nth-last-child(-n+2){font-weight:400;font-size:12px;color:#c1ddd6;text-wrap:balance}
+.bankRow,.monthValues button,.paymentSum{border:0;background:none;text-align:left;padding:0}
+.bankRow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;width:100%;align-items:center;padding:13px 0;font-weight:500}
+.bankRow+.bankRow,.bankAccount+.bankAccount{border-top:1px solid var(--line);border-radius:0}
+.bankRow span{overflow-wrap:anywhere;min-width:0}
+.bankRow b{font-weight:650}
+.bankRow span:last-child{text-align:right}
+.bankRow small{display:block;color:var(--muted);font-size:12px;font-weight:400}
+:is(.recentLine,.historyLine) .bankRow>span:first-of-type :is(b,small){
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  overflow:hidden;
+}
+.bankRow:hover,.monthValues button:hover{background:var(--hover)}
+.plastic{width:43px;height:29px;border-radius:7px;background:#207967;position:relative}
+.plastic.borrow{background:#59549a}
+.plastic.notes{background:linear-gradient(130deg,#22b898,#095c62)}
+.plastic:after{content:'';position:absolute;left:6px;top:7px;width:9px;height:7px;border-radius:2px;background:#ffe4a3}
+.plastic:before{content:'';position:absolute;right:6px;bottom:6px;width:15px;height:3px;border-radius:3px;background:#ffffffa8}
+.cardBill{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:12px;background:var(--soft);border-radius:12px;margin:0 0 12px}
+.cardBill button{color:var(--accent);padding:8px 10px}
+.badge{font-style:normal;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--soft);font-size:19px}
+.badge.expense{color:var(--accent);background:var(--tint)}
+.badge.income{color:var(--green);background:var(--greenbg)}
+.badge.payment,.badge.transfer{color:var(--violet);background:var(--tint)}
+.monthValues{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.monthValues b{font-size:clamp(18px,1.7vw,25px);overflow-wrap:anywhere}
+.distribution{display:flex;align-items:center;gap:clamp(16px,2vw,34px);margin:auto 0;flex:1}
+.categoryRing{flex:none;width:clamp(104px,11vw,168px);aspect-ratio:1;border-radius:50%;mask-image:radial-gradient(closest-side,transparent 73%,black 75%)}
+@media(max-width:500px){.categoryRing{display:none}}
+.monthTile{display:flex;flex-direction:column}
+.monthTile .categoryKey em{font-size:12px;font-style:normal;color:var(--muted)}
+@media(min-width:981px){
+  #todayView.paired .recentActivity{grid-row:span 2}
+  #todayView.paired #trace{grid-column:1/-1}
+  #todayView.paired .bankAccounts,#todayView.paired .agenda{align-self:start}
+}
+.categoryKey{flex:1;min-width:0}
+.categoryKey i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.paymentSum{font-size:13px;color:var(--accent);margin-top:8px}
+#cardDue,.bankLoan .contract{display:grid;gap:8px}
+#graceFields summary{cursor:pointer;color:var(--accent);font-weight:600}
+@media(max-width:980px){
+  #todayView{grid-template-columns:minmax(0,1fr)}
+  #todayView .shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+  #todayView .pane,.moneyTile{padding:14px}
+  #todayView .bankRow{gap:7px;font-size:13px}
+  #todayView .bankRow small{font-size:11px}
+  .cashBudget{font-size:12px!important}
+
+  #todayView .shortcuts{grid-template-columns:1fr}
+  .monthValues b{font-size:16px}
+  .moneyTile .cashTitle span{font-size:11px}
+}
+
+.salaryNudge{grid-column:1/-1;background:var(--tint);display:flex;flex-wrap:wrap;text-align:left;gap:4px 14px;align-items:center;color:var(--accent);border:0}
+.salaryNudge span{font-size:13px;font-weight:400;color:var(--fg)}
+.bankLoan .summary small,.bankLoan .summary b{display:block}
+#form .bankRow{margin:0}
+#form #cardFields{gap:12px}
+#form #cardFields:not([hidden]){display:grid}
+#form #cardFields label{margin-bottom:0}
+#quickCats{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+#quickCats:empty{display:none}
+#quickCats button{font-size:13px;border-radius:20px;padding:7px 10px}
+#quickCats [aria-pressed=true]{background:var(--tint);border-color:var(--accent);color:var(--accent)}
+body:not(.familyOn) :is(label:has(>select[name=owner]),label:has(>select[name=viewer]),.bindings .batch,.binding .pick,.binding .tag){display:none!important}
+body:not(.familyOn) .binding{grid-template-columns: minmax(0,1fr) minmax(0,1fr)}
+body:not(.familyOn) .shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.familyPanel{margin:12px 0;border-radius:14px;background:var(--soft);padding:14px}
+.familyPanel .remember{margin-top:0}
+.familyPanel summary{cursor:pointer;color:var(--accent);font-weight:600}
+#familyOptions{margin-top:16px}
+@media(max-width:600px){body:not(.familyOn) .shortcuts{grid-template-columns:minmax(0,1fr)!important}}
+.cardSpendNote{font-size:12px;color:#c1ddd6;line-height:1.45}
+.cashBudget>i.over i{background:#ffb48c}
+
+.forecastCheck{width:100%;text-align:left;white-space:normal;line-height:1.4;margin:0 0 12px;padding:12px 16px;border:1px solid var(--line);background:var(--tint);color:var(--accent);font-weight:600}
+.forecastCheck:hover{border-color:currentColor}
+.forecastCheck.warn{color:var(--danger,#b43226)}

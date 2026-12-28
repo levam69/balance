@@ -1,0 +1,53 @@
+#historyPanel { min-width: 0; }
+#historyPanel .historyPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+}
+#historyPanel label { margin: 0; }
+#historyPanel :is(input, select) { min-width: 0; max-width: 100%; }
+#flowFilters { display: grid; gap: 10px; }
+#flowFilters summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+#flowMore[open] summary { margin-bottom: 10px; }
+#historyPanel .historyActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 10px 0;
+}
+#flowEditor { border-radius: 14px; padding: 12px; background: var(--soft); }
+#historyPanel .historyCheck {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  min-height: 42px;
+  padding: 0 8px 0 3px;
+}
+#historyPanel input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex: none; }
+#flowCount { color: var(--muted); font-size: 13px; margin: 12px 0 4px; }
+#historyPanel .historyLine {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--line);
+}
+#historyPanel .historyLine:has(:checked) { background: var(--soft); }
+#historyPanel .bankRow { flex: 1; min-width: 0; }
+#historyPanel .bankRow span:last-child { max-width: 150px; }
+#historyPanel .historyRepeat {
+  padding: 0; width: 36px; margin-left: 6px; flex: none;
+  background: transparent; color: var(--accent); font-size: 20px;
+}
+@media (max-width: 530px) {
+  #historyPanel .bankRow { font-size: 13px; gap: 6px; grid-template-columns: minmax(0,1fr) auto; }
+  #historyPanel .bankRow .badge { display: none; }
+  #historyPanel .bankRow span:last-child { max-width: 104px; }
+  #historyPanel .historyPair { gap: 8px; }
+  #historyPanel .historyPair input,#historyPanel .historyPair select { padding-inline: 5px; font-size: 13px; }
+  #historyPanel .historyRepeat { width: 32px; }
+}
+@media (max-width: 400px) {
+  #historyPanel .historyPair { grid-template-columns: minmax(0,1fr); }
+}

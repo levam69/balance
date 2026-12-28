@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import {today,offset,state,setStart} from '../app/core.js';
+import {checkForecast,healthDetails} from '../app/health.js';
+import {run} from '../app/finance.js';
+import {withMinimums} from '../app/cards.js';
+import {switchBudget} from '../app/budget.js';
+const now=today(),next=offset(now,1),end=offset(now,60),at=now+'T00:00';
+setStart(at);
+Object.assign(state,{accounts:[{id:'cash',owner:'me'},{id:'other',owner:'partner'}],records:[],
+  cards:[],opening:0,second:0,openingTime:at,reserve:0,limit:0,walletChecks:[],transfers:[],deposits:[],goals:[]});
+function check(){
+  const f=run(null,now,state.deposits,state.records,end);
+  const h=checkForecast(state,f,now);
+  assert.equal(h.difference,0);
+  return h.issues.map(x=>x.id);
+}
+assert.deepEqual(check(),['opening','income','bills']);
+state.noBills={personal:now.slice(0,7)};
+state.walletChecks.push({id:'cash',delta:201000,at});
+assert.deepEqual(check(),['income']);
+state.records.push({type:'income',date:next,plan:80000,fact:null,owner:'me'});
+assert.deepEqual(check(),['salary']);
+switchBudget(state,true);
+assert.deepEqual(check(),['opening','salary','bills']);
+switchBudget(state,false);
+state.salary={total:80000,account:'cash'};
+assert.deepEqual(check(),[]);
+state.accounts.push({id:'cc',owner:'me'});
+state.cards.push({name:'<карта>',accountId:'cc',owner:'me',baseline:0,amount:30000,limit:100000,rate:24});
+assert.deepEqual(check(),['card']);
+const f=run(null,now,[],state.records,end);
+const diff=checkForecast(state,{...f,actual:f.actual+1},now);
+assert.equal(diff.difference,-1);
+assert.equal(diff.issues[0].id,'mismatch');
+healthDetails(diff,f,(_,html)=>{assert.match(html,/0,01/);assert.ok(html.includes('&lt;карта&gt;')&&!html.includes('<карта>'))});
+state.cards[0].minimum={id:'cycle',date:next,amount:10000,repeat:true};
+state.records=withMinimums(state,state.records,end);
+assert.deepEqual(check(),[]);
+state.records.push({type:'expense',date:now,fact:7000,accountId:'cc',owner:'me'});
+state.deposits.push({owner:'me',open:now,source:'balance',principal:50000,due:next});
+state.transfers.push({kind:'own',from:'cash',to:'other',debit:true,credit:true,out:{date:now,fact:13000}});
+assert.deepEqual(check(),[]);
+assert.equal(run(null,now,state.deposits,state.records,end).actual,138000);
+state.records.push({type:'income',plan:10000,fact:null,date:now,owner:'me'});
+assert.ok(!check().includes('missed'));
+console.log('OK forecast checks: one kopeck mismatch, setup, budgets, unplanned debt, card reuse, deposits and transfers');

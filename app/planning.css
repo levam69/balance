@@ -1,0 +1,162 @@
+.importRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  font-weight: 400;
+}
+.importRow input {
+  flex: 0 0 22px;
+}
+#planning .loanCards {
+  margin-top: 16px;
+}
+#planning .contract,
+.signal,
+.vault {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#planning .contract .row {
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+#planning progress {
+  display: block;
+  width: 100%;
+  height: 9px;
+  accent-color: var(--green);
+  margin: 14px 0;
+}
+#planning .hint {
+  margin: 8px 0 16px;
+}
+#planning .planTabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin:16px 0;
+  background:var(--line);
+  padding:4px;border-radius:14px;
+}
+#planning .planTabs button {
+  color: var(--fg);
+  min-height: 40px;
+}
+.planStart{grid-column:1/-1;padding:clamp(18px,4vw,48px)}
+.planStart p{max-width:52ch;color:var(--muted);line-height:1.6;margin:8px 0 18px}
+#planning .planTabs .on {
+  box-shadow:var(--shadow);
+  background: var(--surface);
+  color: var(--accent);
+}
+.signal h2,
+.signal p {
+  margin: 12px 0 6px;
+}
+.signal .row {
+  flex-wrap: wrap;
+}
+.signal p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.spaced {
+  margin-top: 20px;
+}
+#loans .vault {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+#loans .vault .contract {
+  border: 0;
+  width: 100%;
+  border-radius: 0;
+}
+#loans .vault .debtLine {
+  width: 100%;
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 14px 18px;
+  background: var(--soft);
+}
+#loans .vault .debtLine:hover {
+  background: var(--tint);
+}
+.debtLine small,
+.debtLine strong {
+  display: block;
+}
+.debtLine b {
+  color: var(--accent);
+  white-space: nowrap;
+}
+#notifyTab {
+  position: relative;
+  padding-inline: 10px;
+}
+#notifyCount {
+  position: absolute;
+  background: #b3332e;
+  color: white;
+  font-size: 11px;
+  top: -6px;
+  right: -2px;
+  line-height: 18px;
+  min-width: 18px;
+  border-radius: 20px;
+  padding: 0 3px;
+}
+#dueNow:not(:empty) {
+  margin: 12px 0;
+}
+#dueNow button {
+  display: flex;
+  flex-wrap: wrap;
+  background: var(--amberbg);
+  color: var(--amber);
+  border-color: transparent;
+  text-align: left;
+}
+#dueNow button:hover {
+  border-color: var(--amber);
+}
+#form summary {
+  overflow-wrap: anywhere;
+}
+#mapping .loanFields select,
+#mapping input {
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+#mapping h3 {
+  margin: 10px 0;
+}
+#mapping .loanTools .primary {
+  margin: 0;
+}
+#mapInfo,
+#backupStatus {
+  font-weight: 600;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+#mapInfo:not(:empty) {
+  background: var(--soft);
+  border-radius: 10px;
+  padding: 10px;
+}
+
+@media (max-width: 710px) {
+  #planning .planTabs button {
+    flex-grow: 1;
+  }
+}
