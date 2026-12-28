@@ -3,7 +3,7 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "scripts": {
     "test": "node tests/run-core.cjs",
     "test:ui": "node tests/run-ui.cjs",

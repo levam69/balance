@@ -60,22 +60,7 @@ async function test(run){
     } catch (err) { if(i===12 || i===50)console.log(err.message.slice(0,300));browser=null; }
     await sleep(250);
   }
-  if(!p){
-    console.error('WebView2 pages:',browser?.contexts().flatMap(c=>c.pages().map(x=>x.url())));
-    execFileSync('powershell.exe',['-NoProfile','-Command',`
-      Get-Process -Id ${app.pid} | Format-List MainWindowTitle,Responding,SessionId
-      Get-CimInstance Win32_Process -Filter "ParentProcessId=${app.pid}" | ForEach-Object {$_.Name; $_.CommandLine.Split(' ') -match '^--(remote-debugging|user-data-dir|webview-exe)' }
-      Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Select-Object Id,SessionId
-      Add-Type -AssemblyName UIAutomationClient
-      $root=[Windows.Automation.AutomationElement]::RootElement
-      $filter=New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ProcessIdProperty,[int]${app.pid})
-      $root.FindAll([Windows.Automation.TreeScope]::Children,$filter) | ForEach-Object {
-        $_.Current.Name
-        $_.FindAll([Windows.Automation.TreeScope]::Children,[Windows.Automation.Condition]::TrueCondition) | ForEach-Object {$_.Current.Name}
-      }
-    `],{stdio:'inherit',windowsHide:true});
-    assert.fail('WebView2 page missing');
-  }
+  assert(p,fs.existsSync(activePort)?'WebView2 did not load balance.local':'WebView2 did not open the isolated test profile');
   p.setDefaultTimeout(9000);
   const errors=[];
   p.on('pageerror',err=>{errors.push(err.message); console.error(err.message)});

@@ -43,7 +43,7 @@ export function preferences(openForm, typical, until=through(), initial='budget'
       field('Под сводкой на главной',select('order',{classic:'Сначала счета',activity:'Сначала операции',plan:'Сначала ближайшие платежи',chart:'Сначала график остатка',custom:'Свой порядок'},state.homeOrder||'classic'))+
       '<ol id="homeBlocks" aria-label="Порядок блоков"></ol><span id="orderStatus" class="srOnly" role="status"></span>'+
       '<details><summary>Быстрые клавиши</summary>'+field('Команды с Alt',select('keys',{classic:'N / I / O — расход, доход, история',digits:'2 / 3 / 4 — расход, доход, история',off:'Выключить'},state.keys||'classic'))+'<p>Alt + H — скрыть суммы · Alt + 1 — сегодня</p></details>'+
-      (demo?'':('<details><summary>Профили и демо · Баланс 2.2.0</summary><p>Открыт профиль '+slot+(protectedProfile?' · защищён паролем':' · доступен в этой учётной записи Windows')+'. Основной профиль — 1.</p>'+
+      (demo?'':('<details><summary>Профили и демо · Баланс 2.2.1</summary><p>Открыт профиль '+slot+(protectedProfile?' · защищён паролем':' · доступен в этой учётной записи Windows')+'. Основной профиль — 1.</p>'+
       (protectedProfile?'<button type="button" class="wide" data-action="lockProfile">Закрыть защищённое окно</button>':'')+
       field('Профиль',select('slot',Object.fromEntries(Array.from({length:9},(_,i)=>[i+1,'Профиль '+(i+1)])),String(slot===2?3:2)))+
       field('Действие',select('profileMode',{open:'Открыть или создать обычный',secure:'Создать с паролем',clone:'Скопировать текущий под паролем'},'open'))+

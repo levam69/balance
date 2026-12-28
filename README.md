@@ -6,11 +6,11 @@
 
 Личный и семейный бюджет для Windows. Работает локально, без регистрации и подключения к банку.
 
-**2.2.0**　·　Windows x64　·　Русский интерфейс　·　[MIT](LICENSE.txt)
+**2.2.1**　·　Windows x64　·　Русский интерфейс　·　[MIT](LICENSE.txt)
 
 </div>
 
-**[Скачать Баланс для Windows x64 · ZIP](https://github.com/levam69/balance/releases/download/v2.2.0/Balance-2.2.0-Windows-x64.zip)** · [Руководство](README.txt) · [Что нового](CHANGELOG.md)
+**[Скачать Баланс для Windows x64 · ZIP](https://github.com/levam69/balance/releases/download/v2.2.1/Balance-2.2.1-Windows-x64.zip)** · [Руководство](README.txt) · [Что нового](CHANGELOG.md)
 
 [Быстрый старт](#quick-start) · [Возможности](#features) · [Приватность](#privacy) · [Разработка](#development) · [Сборка](BUILD.md)
 
@@ -26,7 +26,7 @@
 
 Для запуска нужны Windows x64, .NET Framework 4.8 и Microsoft Edge WebView2 Runtime.
 
-**Готовая сборка.** [Скачайте архив с Balance.exe](https://github.com/levam69/balance/releases/download/v2.2.0/Balance-2.2.0-Windows-x64.zip). В Проводнике выберите **Извлечь всё** и запустите **Balance.exe** из распакованной папки. Оставьте три библиотеки DLL и папку [app](app/) рядом с программой. Выберите папку, доступную для записи.
+**Готовая сборка.** [Скачайте архив с Balance.exe](https://github.com/levam69/balance/releases/download/v2.2.1/Balance-2.2.1-Windows-x64.zip). В Проводнике выберите **Извлечь всё** и запустите **Balance.exe** из распакованной папки. Оставьте три библиотеки DLL и папку [app](app/) рядом с программой. Выберите папку, доступную для записи.
 
 **Если вы скачали исходный код**, откройте PowerShell в корне проекта. При первой сборке понадобится интернет для загрузки WebView2 SDK из NuGet.
 
