@@ -8,10 +8,10 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 18
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '24.14.0'
       - run: npm ci --ignore-scripts --no-audit --no-fund
@@ -21,4 +21,28 @@ jobs:
       - name: Build a clean portable directory
         shell: pwsh
         run: ./src/build.ps1
+      - name: Ensure WebView2 Runtime is available
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $core = Join-Path $PWD 'dist/Balance/Microsoft.Web.WebView2.Core.dll'
+          $env:PATH = "$(Split-Path $core);$env:PATH"
+          Add-Type -Path $core
+          try {
+            $version = [Microsoft.Web.WebView2.Core.CoreWebView2Environment]::GetAvailableBrowserVersionString($null)
+          } catch {
+            Write-Host $_.Exception.Message
+          }
+          if (!$version) {
+            $installer = Join-Path $env:RUNNER_TEMP 'WebView2Setup.exe'
+            Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $installer
+            $sig = Get-AuthenticodeSignature $installer
+            if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'CN=Microsoft Corporation,') {
+              throw 'Invalid WebView2 installer signature'
+            }
+            $setup = Start-Process $installer -ArgumentList '/silent','/install' -Wait -PassThru -WindowStyle Hidden
+            Write-Host "WebView2 setup exit code: $($setup.ExitCode)"
+            $version = [Microsoft.Web.WebView2.Core.CoreWebView2Environment]::GetAvailableBrowserVersionString($null)
+          }
+          Write-Host "WebView2 Runtime: $version"
       - run: npm run test:ui
