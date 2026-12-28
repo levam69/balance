@@ -1,0 +1,32 @@
+.categoryChart{min-width:0}
+.categoryChart .ring{position:relative;width:min(192px,100%);margin:auto}
+.categoryChart .ring>div{width:63%;height:63%;padding:5px;line-height:1.28;overflow-wrap:anywhere;gap:4px}
+.ring svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-width:26;overflow:visible}
+.ring svg circle{stroke:var(--soft)}
+.ring svg g,.ring svg circle{pointer-events:none}
+.ring .sectorHit{stroke:transparent;stroke-width:36;cursor:pointer;pointer-events:stroke}
+.ring svg:has(.lift)>g:not(.lift){opacity:.32}
+.ring .lift{transform:var(--lift)}
+.ring .lift:has(.splits)>path,.ring g:not(.lift)>.splits{opacity:0}
+.ring small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.categoryChart .slice[aria-expanded=true]{background:var(--tint);color:var(--accent)}
+.categoryChart .slice.pinned{box-shadow:inset 0 0 0 1px var(--accent)}
+.categoryChart .chartHint{display:block;color:var(--muted);margin:10px 0 0;font-size:12px}
+.categoryChart:has(.lift) .chartHint{display:none}
+.places{border-top:1px solid var(--line);margin-top:12px;padding-top:6px;min-width:0}
+.places .row{flex-wrap:wrap;gap:2px}
+.placeRows{overflow:auto;max-height:244px}
+.place{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;width:100%;min-height:44px;position:relative;text-align:left;border:0;background:transparent;padding:9px 6px;font-size:13px}
+.place span{overflow-wrap:anywhere}
+.place b{white-space:nowrap}
+.place::after{content:'';position:absolute;bottom:2px;left:6px;width:var(--share);max-width:calc(100% - 12px);height:3px;border-radius:4px;background:var(--ink)}
+.place:focus-visible{outline-offset:-2px}
+@media(min-width:1061px){.categoryChart .ringarea{grid-template-columns:minmax(135px,43%) minmax(0,1fr)}}
+@media(max-width:420px){.place{font-size:12px;gap:6px}.categoryChart .slice{grid-template-columns:9px minmax(0,1fr) auto}}
+@media(prefers-reduced-motion:no-preference){
+  .ring svg>g,.ring svg>g>path,.ring .splits{transition:transform .26s cubic-bezier(.22,.78,.28,1),opacity .18s ease}
+  .ring .lift>.splits,.places:not([hidden]){animation:chartEnter .22s ease-out}
+  .place::after{transform-origin:left;animation:placeGrow .32s ease-out}
+  @keyframes chartEnter{from{opacity:0;transform:translateY(3px)}}
+  @keyframes placeGrow{from{transform:scaleX(0)}}
+}

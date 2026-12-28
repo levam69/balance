@@ -15,13 +15,16 @@ import { state,
   dateText } from './core.js';
 import { linked, byAccount } from './cards.js';
 import { historyMix, budgetSplit } from './finance.js';
-import { $, select, card, categoryColor, categoryGradient } from './controls.js';
+import { $, select, card } from './controls.js';
+import {categoryChart} from './categoryChart.js';
+import {merchantKey} from './patterns.js';
 export function createAnalytics(entry, pickMonth) {
   let mix,
     allocation = [];
   let statsMonth = today().slice(0, 7),
     categoryFilter = '',
     query = '',
+    exactName = false,
     ownerFilter = '',
     byOwner = false,
     historyMode = 'fact',
@@ -141,51 +144,24 @@ export function createAnalytics(entry, pickMonth) {
       '</section>'
     );
   }
-  function donut(rows, kind, title) {
-    const parts = splitByCategory(rows, kind);
-    const total = parts.reduce((s, p) => s + p[1], 0);
-    const gradient = categoryGradient(parts,total);
-    return (
-      '<section class="pane"><h2>' +
-      title +
-      '</h2><div class="ringarea"><div class="ring" data-kind="' +
-      kind +
-      '" style="background:' +
-      gradient +
-      '"><div><strong>' +
-      money(total) +
-      '</strong><small>' +
-      (kind === 'future' ? 'в прогнозе' : 'по факту') +
-      '</small></div></div><div class="legendlist">' +
-      (parts
-        .map(
-          ([cat, n], i) =>
-            '<button class="slice" data-action="slice" data-kind="' +
-            kind +
-            '" data-id="' +
-            i +
-            '"><i style="background:' +
-            categoryColor(cat) +
-            '"></i><span>' +
-            escapeText(cat) +
-            '<small>' +
-            ((n / total) * 100).toFixed(1) +
-            '%</small></span><b>' +
-            money(n) +
-            '</b></button>',
-        )
-        .join('') || '<p class="muted">За период нет операций</p>') +
-      '</div></div></section>'
-    );
+  function donut(rows,kind,title) {
+    const total=sumRows(rows)+(kind==='future'?remainingBudget():0);
+    return '<section class="pane categoryChart" data-chart="'+kind+'"><h2>'+title+'</h2>'+
+      '<div class="ringarea"><div class="ring" data-kind="'+kind+'">'+
+      '<svg viewBox="-105 -105 210 210" aria-hidden="true"><circle r="81"/></svg>'+
+      '<div><strong>'+money(total)+'</strong><small>'+(kind==='future'?'в прогнозе':'по факту')+'</small></div></div>'+
+      '<div class="legendlist"><p class="muted">За период нет операций</p></div></div>'+
+      (total?'<small class="chartHint">Наведите на категорию или нажмите, чтобы закрепить разбор.</small>':'')+
+      '<div class="places" id="places-'+kind+'" hidden></div></section>';
   }
   function drawHistory() {
     const rows = statsRows(historyMode).filter(
       (r) =>
         (!categoryFilter || r.category === categoryFilter) &&
-        [r.name, r.comment, r.category, r.date, person(r)]
+        (exactName ? merchantKey(r.name)===merchantKey(query) : [r.name, r.comment, r.category, r.date, person(r)]
           .join(' ')
           .toLowerCase()
-          .includes(query.toLowerCase()),
+          .includes(query.toLowerCase())),
     );
     const allowance =
       historyMode === 'future' && !query
@@ -265,8 +241,12 @@ export function createAnalytics(entry, pickMonth) {
     const fact = statsRows('fact'),
       future = statsRows('future'),
       income = statsRows('income');
-    const cats = splitByCategory(statsRows(historyMode), historyMode);
-    if (!cats.some(([c]) => c === categoryFilter)) categoryFilter = '';
+    const reports={fact,future,income};
+    const cats = splitByCategory(reports[historyMode],historyMode);
+    if (!cats.some(([c]) => c === categoryFilter)) {
+      categoryFilter = '';
+      if(exactName){query='';exactName=false;}
+    }
     const spent = sumRows(fact),
       received = sumRows(income),
       spare = remainingBudget();
@@ -297,7 +277,7 @@ export function createAnalytics(entry, pickMonth) {
       '<p class="muted">До конца выбранного периода по плану и оценке осталось '+money(sumRows(future)+spare)+'. '+(withLoans?'Оплата долга по карте резервируется в прогнозе. В фактические расходы входят покупки с карты.':'')+'</p></section>'+
       predictionTable(future) +
       '<div class="charts">' +
-      (received ? donut(statsRows('income'), 'income', 'Пополнения по категориям') : '') +
+      (received ? donut(income, 'income', 'Пополнения по категориям') : '') +
       (state.familyEnabled?'<section class="pane"><h2>Кто сколько потратил</h2>' +
       Object.entries(people())
         .filter(([k]) => !ownerFilter || ownerFilter === k)
@@ -335,28 +315,10 @@ export function createAnalytics(entry, pickMonth) {
         drawStats();
       };
     }
-    area.querySelectorAll('.ring').forEach((ring) => {
-      const kind = ring.dataset.kind;
-      const values = splitByCategory(statsRows(kind), kind);
-      if (!values.length) return;
-      ring.style.cursor = 'pointer';
-      ring.onclick = (e) => {
-        const rect = ring.getBoundingClientRect();
-        const x = e.clientX - rect.left - rect.width / 2,
-          y = e.clientY - rect.top - rect.height / 2;
-        if (Math.hypot(x, y) < rect.width * 0.36 || Math.hypot(x, y) > rect.width / 2) return;
-        const angle = (Math.atan2(x, -y) / (2 * Math.PI) + 1) % 1;
-        let amount = angle * values.reduce((sum, item) => sum + item[1], 0);
-        const part = values.find(([, value]) => (amount -= value) < 0);
-        if (part) {
-          historyMode = kind;
-          categoryFilter = part[0];
-          query = '';
-          drawStats();
-          $('history').scrollIntoView();
-        }
-      };
-    });
+    for(const chart of area.querySelectorAll('.categoryChart')){
+      const kind=chart.dataset.chart,rows=reports[kind];
+      categoryChart(chart,splitByCategory(rows,kind),rows,kind==='future'?allocation:[],openCategory);
+    }
     const control = (name) => area.querySelector('[name="' + name + '"]');
     $('periodFilter').onclick = () => {
       const scope=budget(state);
@@ -383,23 +345,34 @@ export function createAnalytics(entry, pickMonth) {
       drawStats();
     };
     control('catFilter').onchange = (e) => {
+      if(exactName){exactName=false;query=$('search').value='';}
       categoryFilter = e.target.value;
       drawHistory();
     };
     $('search').oninput = (e) => {
+      exactName=false;
       query = e.target.value;
       drawHistory();
     };
     drawHistory();
   }
 
+  function openCategory(kind,name,shop=''){
+    historyMode=kind;
+    categoryFilter=name;
+    query=shop;
+    exactName=!!shop;
+    drawStats();
+    $('history').scrollIntoView();
+    $('search').focus({preventScroll:true});
+  }
   let forecast;
   return {
     draw(f) {
       forecast = f;
       drawStats();
     },
-    resetScope(){ownerFilter='';categoryFilter='';query='';byOwner=false;},
+    resetScope(){ownerFilter='';categoryFilter='';query='';exactName=false;byOwner=false;},
     get owner() {
       return ownerFilter || 'me';
     },
@@ -417,14 +390,10 @@ export function createAnalytics(entry, pickMonth) {
             ? 'future'
             : 'fact';
       categoryFilter = '';
-      query = '';
+      query = '';exactName=false;
     },
     focusCategory(kind, index) {
-      historyMode = kind;
-      categoryFilter = splitByCategory(statsRows(kind), kind)[index][0];
-      query = '';
-      drawStats();
-      $('history').scrollIntoView();
+      openCategory(kind,splitByCategory(statsRows(kind),kind)[index][0]);
     },
   };
 }
