@@ -154,15 +154,14 @@ export function createAnalytics(entry, pickMonth) {
       (total?'<small class="chartHint">Наведите на категорию для детализации. Нажмите, чтобы закрепить.</small><button type="button" class="unpin subtle" hidden>Открепить категорию ×</button>':'')+
       '<div class="places" id="places-'+kind+'" hidden></div></section>';
   }
-  function drawHistory() {
-    const rows = statsRows(historyMode).filter(
-      (r) =>
-        (!categoryFilter || r.category === categoryFilter) &&
-        (exactName ? merchantKey(r.name)===merchantKey(query) : [r.name, r.comment, r.category, r.date, person(r)]
-          .join(' ')
-          .toLowerCase()
-          .includes(query.toLowerCase())),
-    );
+  function drawHistory(source) {
+    const term=merchantKey(query);
+    const rows=source.filter(r=>{
+      if(categoryFilter&&r.category!==categoryFilter)return false;
+      if(!term)return true;
+      if(exactName)return merchantKey(r.name)===term;
+      return merchantKey([r.name,r.comment,r.category,r.date,person(r)].join(' ')).includes(term);
+    });
     const allowance =
       historyMode === 'future' && !query
         ? sumRows(allocation.filter((r) => !categoryFilter || categoryFilter === r.category))
@@ -172,9 +171,22 @@ export function createAnalytics(entry, pickMonth) {
       ' записей · ' +
       money(sumRows(rows)) +
       (allowance ? ' + ' + money(allowance) + ' по структуре прошлых расходов' : '');
-    $('results').innerHTML =
-      rows
-        .map((r) =>
+    const results=$('results');
+    results.replaceChildren();
+    results.scrollTop=0;
+    if(!rows.length){
+      results.innerHTML='<p class="emptytext">'+(allowance
+        ? 'По этой категории пока есть только оценка. Добавьте покупку в план для уточнения.'
+        : 'Нет совпадений')+'</p>';
+      return;
+    }
+    const more=document.createElement('button');
+    more.type='button';
+    more.className='wide';
+    let index=0;
+    function page(){
+      const items=rows.slice(index,index+100);
+      const html=items.map(r=>
           r.depositIndex === undefined
             ? entry(r.i, historyMode === 'future' ? r.value : null)
             : '<button class="line" data-action="saving" data-id="' +
@@ -187,12 +199,20 @@ export function createAnalytics(entry, pickMonth) {
               money(r.value) +
               '</b></button>',
         )
-        .join('') ||
-      '<p class="emptytext">' +
-        (allowance
-          ? 'По этой категории пока есть только оценка. Добавьте покупку в план для уточнения.'
-          : 'Нет совпадений') +
-        '</p>';
+        .join('');
+      results.insertAdjacentHTML('beforeend',html);
+      index+=items.length;
+      if(index<rows.length){
+        more.textContent='Показать ещё · осталось '+(rows.length-index);
+        results.append(more);
+      }else more.remove();
+    }
+    more.onclick=()=>{
+      const first=index;
+      page();
+      results.children[first].focus({preventScroll:true});
+    };
+    page();
   }
   function comparison(fact,received) {
     if(!statsMonth)return '';
@@ -347,14 +367,14 @@ export function createAnalytics(entry, pickMonth) {
     control('catFilter').onchange = (e) => {
       if(exactName){exactName=false;query=$('search').value='';}
       categoryFilter = e.target.value;
-      drawHistory();
+      drawHistory(reports[historyMode]);
     };
     $('search').oninput = (e) => {
       exactName=false;
       query = e.target.value;
-      drawHistory();
+      drawHistory(reports[historyMode]);
     };
-    drawHistory();
+    drawHistory(reports[historyMode]);
   }
 
   function openCategory(kind,name,shop=''){

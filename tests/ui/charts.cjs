@@ -49,6 +49,21 @@ require('./harness.cjs')(async ({assert,p,$,ready,go,size,shot,fits,errors})=>{
   await chart.locator('.ring').scrollIntoViewIfNeeded();
   await fits('mobile category');await shot('mobile');
   await chart.locator('.unpin').click();assert.equal(await chart.locator('.lift').count(),0);
+  await p.evaluate(async()=>{
+    const {state,today}=await import('./core.js');
+    state.records=Array.from({length:211},(_,i)=>({id:String(i),type:'expense',date:today(),owner:'me',
+      name:i===210?'Последний':'Повтор',category:'Еда',fact:100,plan:0}));
+  });
+  await go('now');await go('stats');
+  await $('#search').fill('');
+  assert.equal(await chart.locator('.sectorHit').count(),1);
+  await food.click();assert.equal(await chart.locator('.lift .splits path').count(),2);
+  assert.match(await $('#found').innerText(),/211 записей · 211 ₽/);
+  assert.equal(await $('#results .line').count(),100);
+  await $('#results .wide').click();await $('#results .wide').click();
+  assert.equal(await $('#results .line').count(),211);
+  await $('#search').fill('Последний');
+  assert.equal(await $('#results .line').count(),1);
   assert.deepEqual(errors,[]);
   console.log('OK animated sectors, merchants, forecast, pin, exact history, privacy and mobile');
 });
