@@ -44,7 +44,7 @@ import { loanPage, loanEditor, groups } from './loans.js';
 import {confirmInterest} from './depositPayouts.js';
 import { savingLine, depositsPage, depositEditor, redeem, confirmFunding } from './deposits.js';
 import {exportIncome} from './incomeUI.js';
-import {checkForecast,healthDetails} from './health.js';
+import {checkForecast,healthDetails,reviewPlans} from './health.js';
 import {subscription} from './patterns.js';
 import {monthlyDate} from './schedule.js';
 import {budget,switchBudget} from './budget.js';
@@ -475,7 +475,7 @@ function restoreCardDue(r,item) {
   }
   delete state.cardMatches[r.id];
 }
-function edit(id, kind = 'expense', template=null) {
+function edit(id, kind = 'expense', template=null, planOnly=false) {
   const existing = state.records[id];
   if(existing?.type==='loan' && linked(existing) && !existing.fact){
     const c=linked(existing);
@@ -500,7 +500,7 @@ function edit(id, kind = 'expense', template=null) {
     date:today(),type:kind,name:template.name,plan:null,fact:template.fact,
     accountId:template.accountId||'',owner:template.owner||'me',category:template.category||''
   }:{
-    date: screen !== 'home' || brief || selected < earliest ? today() : selected,
+    date: planOnly || screen !== 'home' || brief || selected < earliest ? today() : selected,
     type: kind,
     name: kind === 'income' ? 'Пополнение' : '',
     plan: null,
@@ -508,6 +508,48 @@ function edit(id, kind = 'expense', template=null) {
     accountId: preferred,
     owner: member||fixedOwner||(screen === 'stats' ? analytics.owner : state.accounts.find(a=>a.id===preferred)?.owner || 'me'),
   });
+  // Saving and previewing use the same dates, exceptions and replacement row.
+  const recordId=existing&&!generated(existing)?existing.id:crypto.randomUUID();
+  function entryPlan(v){
+    const item = {
+      history: v.day < start,
+      id: recordId,
+      owner: v.owner,
+      accountId: v.walletAccount || null,
+      ownerOverride: !!v.walletAccount && state.accounts.find(a=>a.id===v.walletAccount)?.owner !== v.owner,
+      comment: v.comment.trim(),
+      category: v.category.trim(),
+      date: v.day,
+      type: v.kind,
+      name: v.title.trim()||v.category.trim()||types[v.kind],
+      plan: cents(v.plan),
+      fact: v.fact === '' ? null : cents(v.fact),
+    };
+    if(existing?.seriesId)item.seriesId=existing.seriesId;
+    let records=state.records.slice(),repeats=0;
+    if(v.repeat&&item.type!=='loan'){
+      if(!item.plan||v.repeat<=item.date.slice(0,7))
+        return {error:'Укажите сумму плана и месяц позже первого платежа.'};
+      const used=new Set();
+      for(const row of records){
+        if(row!==existing&&row.type===item.type&&row.name===item.name&&ownerOf(row)===item.owner)used.add(row.date);
+      }
+      if(used.has(item.date))return {error:'На эту дату уже есть такая операция. Откройте её в календаре.'};
+      if(item.type!=='income')item.seriesId=item.id;
+      const now=today();
+      for(let i=1;i<=650;i++){
+        const date=monthlyDate(item.date,i);
+        if(date.slice(0,7)>v.repeat)break;
+        if(date<=now||used.has(date))continue;
+        records.push({...item,id:crypto.randomUUID(),date,fact:null});
+        repeats++;
+      }
+    }
+    records[existing?id:records.length]=item;
+    if(v.stopSeries&&existing?.seriesId)records=records.filter(r=>
+      r.seriesId!==existing.seriesId||r.fact!=null||r.date<=item.date||r.date<today());
+    return {item,records,repeats};
+  }
   openForm(
     existing ? 'Изменить операцию' : kind === 'income' ? 'Пополнение' : 'Новая операция',
     (existing?'<div class="pair">':'<div id="amountMode"><nav class="tabs"><button type="button" id="actualMode">'+(kind==='income'?'Получено':'Потрачено')+'</button><button type="button" id="plannedMode">Запланировано</button></nav>')+
@@ -590,48 +632,12 @@ function edit(id, kind = 'expense', template=null) {
       const card=byAccount(v.walletAccount);
       if(card && v.kind==='loan') { alert('Для платежа выберите счёт с собственными деньгами.'); return false; }
       if(card && v.kind==='income') { alert('Для возврата на кредитку откройте «Счета» → «Внести платёж».'); return false; }
-      const item = {
-        history: v.day < start,
-        id: generated(existing||{}) ? crypto.randomUUID() : existing?.id || crypto.randomUUID(),
-        owner: v.owner,
-        accountId: v.walletAccount || null,
-        ownerOverride: !!v.walletAccount && state.accounts.find(a=>a.id===v.walletAccount)?.owner !== v.owner,
-        comment: v.comment.trim(),
-        category: v.category.trim(),
-        date: v.day,
-        type: v.kind,
-        name: v.title.trim(),
-        plan: cents(v.plan),
-        fact: v.fact === '' ? null : cents(v.fact),
-      };
+      const {item,records,error,repeats}=entryPlan(v);
+      if(error){alert(error);return false;}
       if(item.type==='loan'&&linked(item)&&!existing){
         alert('Откройте кредитную карту в разделе «Счета» и выберите «Внести платёж».');return false;
       }
-      if(existing?.seriesId)item.seriesId=existing.seriesId;
-      if (v.repeat && item.type !== 'loan') {
-        if (!item.plan || v.repeat <= item.date.slice(0, 7)) {
-          alert('Укажите сумму плана и месяц позже первого платежа.');
-          return false;
-        }
-        const matches=r=>r!==existing&&r.type===item.type&&r.name===item.name&&ownerOf(r)===item.owner;
-        if(state.records.some(r=>matches(r)&&r.date===item.date)){
-          alert('На эту дату уже есть такая операция. Откройте её в календаре.');return false;
-        }
-        if(item.type!=='income')item.seriesId=item.id;
-        const extra = [];
-        for (let i = 1; i <= 650; i++) {
-          const date=monthlyDate(item.date,i);
-          if(date.slice(0,7)>v.repeat)break;
-          if(date<=today()||state.records.some(r=>matches(r)&&r.date===date))continue;
-          extra.push({ ...item, id: crypto.randomUUID(), date, fact: null });
-        }
-        if (
-          extra.length &&
-          !confirm('Добавить будущих операций по ' + money(item.plan) + ' — ' + extra.length + '?')
-        )
-          return false;
-        state.records.push(...extra);
-      }
+      if(repeats&&!confirm('Добавить будущих операций по '+money(item.plan)+' — '+repeats+'?'))return false;
       if (v.exactInterest && cents(v.exactInterest)>(item.fact||0)){
         alert('Проценты не могут превышать фактический платёж.');return false;
       }
@@ -643,10 +649,7 @@ function edit(id, kind = 'expense', template=null) {
       if (v.remember && ['expense','extra'].includes(item.type)) learn(state, item.name, item.category);
       if (existing) restoreCardDue(existing,item);
       if (existing) skipSalary(state,existing);
-      if (existing) state.records[id] = item;
-      else state.records.push(item);
-      if(v.stopSeries&&existing?.seriesId)state.records=state.records.filter(r=>
-        r.seriesId!==existing.seriesId||r.fact!=null||r.date<=item.date||r.date<today());
+      state.records=records;
       if (screen === 'stats') analytics.showItem(item);
       selected = item.date;
     },
@@ -686,23 +689,19 @@ function edit(id, kind = 'expense', template=null) {
       box.textContent = 'Для будущей даты укажите только план.';
       return;
     }
-    if (v.repeat) {
-      box.textContent = 'Лимит для серии операций пересчитается после сохранения.';
-      return;
-    }
     const card=byAccount(v.walletAccount);
     if(card && v.kind==='income'){box.textContent='Для возврата долга используйте «Счета» → «Внести платёж».';return;}
-    const rows = state.records.slice();
-    rows[existing ? id : rows.length] = {
-      ...existing, name:v.title,owner:v.owner,category:v.category,
-      date: v.day,
-      accountId: v.walletAccount || null,
-      type: v.kind,
-      plan: cents(v.plan),
-      fact: v.fact === '' ? null : cents(v.fact),
-    };
+    if(card && v.kind==='loan'){box.textContent='Для платежа выберите счёт с собственными деньгами.';return;}
+    const {records,error,repeats}=entryPlan(v);
+    if(error){box.textContent=error;return;}
+    const draft={...state,records};
+    if(existing&&generated(existing)){
+      const key=existing.owner==='partner'?'partnerSalary':'salary';
+      if(state[key])draft[key]={...state[key],skip:[...state[key].skip]};
+      skipSalary(draft,existing);
+    }
     const until=through();
-    const {cards,records:rowsForPreview}=planLedger({...state,records:rows},until);
+    const {cards,records:rowsForPreview}=planLedger(draft,until);
     const f = run(member?{viewer:member}:null, today(), state.deposits,rowsForPreview,until,cards);
     if (v.day > f.end) {
       box.textContent = 'Дата за пределами прогноза. Увеличьте его срок в настройках.';
@@ -710,6 +709,7 @@ function edit(id, kind = 'expense', template=null) {
     }
     const nextCard=card && f.pending.find(x=>linked(rowsForPreview[x.index])===card);
     box.innerHTML =
+      (repeats?'<p>Повторов после первой даты · '+repeats+'. Лимит рассчитан до '+dateText(until,true)+'.</p>':'')+
       '<div class="row"><small>Свои деньги</small><b>'+money(forecast.actual)+' → '+money(f.actual)+'</b></div>'+
       (card && v.fact?'<p>Покупка увеличит долг. Со своих счетов сейчас спишется 0 ₽.</p>'+
         '<div class="row"><small>Доступно на карте</small><b>'+money(cards.get(card.accountId).available)+'</b></div>'+
@@ -732,6 +732,9 @@ function edit(id, kind = 'expense', template=null) {
   const fields = form.elements;
   let customCategory = !!existing||!!template?.category;
   const syncRule = () => {
+    const incoming=fields.kind.value==='income';
+    if($('actualMode'))$('actualMode').textContent=incoming?'Получено':fields.kind.value==='loan'?'Внесено':'Потрачено';
+    if(fields.walletAccount)fields.walletAccount.parentElement.firstChild.textContent=incoming?'Куда зачислено':'Откуда оплачено';
     const purchase = ['expense','extra'].includes(fields.kind.value);
     fields.remember.disabled = fields.remember.parentElement.hidden = !purchase;
     if (!customCategory) fields.category.value = purchase ? categoryRule(state, fields.title.value) : '';
@@ -774,7 +777,7 @@ function edit(id, kind = 'expense', template=null) {
     $('plannedMode').onclick=()=>{planned(true);fields.plan.focus();preview()};
     $('actualMode').onclick=()=>{planned(false);fields.fact.focus();preview()};
     fields.day.onchange=()=>{if(fields.day.value>today()){planned(true);preview()}};
-    fields.kind.onchange=()=>planned(fields.fact.parentElement.hidden);
+    fields.kind.onchange=()=>{planned(fields.fact.parentElement.hidden);preview();};
     if($('subPreset'))$('subPreset').onclick=()=>{
       fields.kind.value='extra';
       fields.category.value='Подписки';
@@ -784,7 +787,7 @@ function edit(id, kind = 'expense', template=null) {
       syncRule();suggest();preview();
       fields.plan.focus();
     };
-    planned(r.date>today());
+    planned(planOnly||r.date>today());
     $('amountMode').after(quick);
     if(kind==='expense'){
       fields.fact.type='text';
@@ -804,7 +807,7 @@ function edit(id, kind = 'expense', template=null) {
       });
     }
     fields.title.placeholder='Необязательно, можно выбрать категорию';
-    (r.date>today()?fields.plan:fields.fact).focus({preventScroll:true});
+    (planOnly||r.date>today()?fields.plan:fields.fact).focus({preventScroll:true});
   }
   form.oninput = event => {
     if (event.target === fields.walletAccount && fields.walletAccount.value && fields.kind.value!=='loan' && (!fixedOwner||fields.kind.value==='income'))
@@ -906,6 +909,8 @@ document.addEventListener('click', async (e) => {
       modal.close();member=''; beginDemo(); screen='home';brief=true;selected=today();render();return;
     case 'exitDemo': location.reload();return;
     case 'health': healthDetails(forecast.health,forecast,openForm);return;
+    case 'reviewPlans':reviewPlans(state,forecast.health,openForm);return;
+    case 'planExpense':edit(-1,'expense',null,true);return;
     case 'noBills':
       state.noBills={...state.noBills,[forecast.health.key]:today().slice(0,7)};
       modal.close();await save();return;

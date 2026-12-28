@@ -1,7 +1,7 @@
 import {budget} from './budget.js';
 import {balances} from './wallet.js';
 import {byAccount,cardDebt} from './cards.js';
-import {today,money,dateText,escapeText as esc} from './core.js';
+import {today,money,dateText,person,escapeText as esc} from './core.js';
 
 // Compare two independently accumulated totals, never "fix" either ledger automatically.
 export function checkForecast(s,f,now=today(),viewer){
@@ -15,7 +15,7 @@ export function checkForecast(s,f,now=today(),viewer){
     exact?'Сумма счетов и наличных отличается от баланса на '+money(Math.abs(difference))+'. Сверьте операции и начальные суммы.':
       'Сумму невозможно сверить с точностью до копейки. Проверьте счета и суммы.', 'balance','Проверить остатки');
   let hasActual=false,hasIncome=false,hasBills=false;
-  const loans=[];
+  const loans=[],unconfirmed=[];
   for(const r of s.records){
     if(r.history)continue;
     const paid=r.fact!=null&&r.date<=now;
@@ -25,6 +25,8 @@ export function checkForecast(s,f,now=today(),viewer){
     if(r.date>f.end)continue;
     if(r.type==='loan'){
       if(r.plan>(r.fact??0))loans.push(r);
+    }else if(r.date<now&&r.fact==null&&r.plan>0&&(r.type==='expense'||r.type==='extra')){
+      unconfirmed.push(r);
     }else if(r.date>=now&&!paid&&(r.fact??r.plan)>0){
       if(r.type!=='income')hasBills=true;
       else if(!byAccount(r.accountId,s))hasIncome=true;
@@ -37,7 +39,10 @@ export function checkForecast(s,f,now=today(),viewer){
     missing.map(c=>c.name).join(', ')+'. Проверьте сумму и дату по выписке. Без них лимит может быть завышен.','accounts','Открыть карты');
   if(f.firstShort&&f.plannedSavings)add('goals','Проверьте сроки накоплений','С учётом целей до резерва не хватит '+money(f.reserve-f.min)+'. Проверьте сумму и дату цели, затем обязательные платежи.','plans','Проверить цели');
   if(f.late)add('late','Прошли даты платежей','Не подтверждено '+money(f.late)+'. В прогнозе эта сумма уже вычтена.','debts','Сверить платежи');
-  if(f.missed)add('missed','Есть неподтверждённые доходы','Из прогноза исключено '+money(f.missed)+' за прошлые дни.','home','Открыть календарь');
+  if(unconfirmed.length)add('unconfirmed','Проверьте прошлые расходы',
+    'В прогнозе зарезервировано '+money(unconfirmed.reduce((sum,r)=>sum+r.plan,0))+'. На счетах эти расходы пока не списаны.',
+    'reviewPlans','Проверить списания');
+  if(f.missed)add('missed','Есть неподтверждённые доходы','Из прогноза исключено '+money(f.missed)+' за прошлые дни.','incomePlan','Проверить поступления');
   const checks=(s.walletChecks||[]).filter(scope.check);
   const verified=new Set(checks.map(c=>c.id));
   const unchecked=s.accounts.filter(a=>scope.owned(a)&&!byAccount(a.id,s)&&!verified.has(a.id));
@@ -50,8 +55,18 @@ export function checkForecast(s,f,now=today(),viewer){
   const key=scope.family?'family':'personal';
   if(!missing.length&&!loans.length&&!hasBills&&
       s.noBills?.[key]!==now.slice(0,7))
-    add('bills','Нет плановых расходов','Проверьте аренду, кредиты, подписки и другие обязательные платежи. Укажите сумму в поле «План» и дату.','add','Запланировать расход');
-  return {total,difference,issues,key,sums};
+    add('bills','Нет плановых расходов','Проверьте аренду, кредиты, подписки и другие обязательные платежи. Укажите сумму и дату.','planExpense','Запланировать расход');
+  return {total,difference,issues,key,sums,unconfirmed};
+}
+
+export function reviewPlans(s,h,openForm){
+  const pending=new Set(h.unconfirmed);
+  const rows=s.records.map((r,i)=>({r,i})).filter(({r})=>pending.has(r))
+    .sort((a,b)=>a.r.date.localeCompare(b.r.date));
+  openForm('Проверить списания',
+    '<p>Суммы уже учтены в прогнозе. Если покупка состоялась, откройте её и укажите факт. Если она перенесена, измените дату. Отменённую покупку можно удалить.</p>'+
+    rows.map(({r,i})=>'<button type="button" class="line" data-action="edit" data-id="'+i+'"><div>'+esc(r.name)+
+      '<small>'+dateText(r.date,true)+(s.familyEnabled?' · '+esc(person(r)):'')+'</small></div><b>'+money(r.plan)+' ›</b></button>').join(''));
 }
 export function healthDetails(h,f,openForm){
   const valid=h.difference===0;

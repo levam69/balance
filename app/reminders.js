@@ -13,6 +13,8 @@ function issues(f) {
   if (f.firstShort) list.unshift(['budget','',f.firstNegative?'Не хватит денег':'Резерв под угрозой',
     'С '+dateText(f.firstNegative||f.firstShort,true)+' · '+(f.firstNegative?'дефицит до '+money(-f.min):'до резерва не хватает '+money(f.reserve-f.min))]);
   const d=f.days[today()];
+  const plans=f.health.issues.find(x=>x.id==='unconfirmed');
+  if(plans)list.push([plans.action,'',plans.label+' · '+f.health.unconfirmed.length,plans.detail]);
   if(state.spendAlert>0&&d.spent>=state.spendAlert)list.push(['feed','today-expense','Расходы сегодня · '+money(d.spent),'Достигнут порог '+money(state.spendAlert)]);
   if(d.spent>f.limit)list.push(['budget','','Покупки выше лимита на '+money(d.spent-f.limit),'Открыть расчёт на сегодня']);
   if(f.health.issues.some(x=>['mismatch','card','opening'].includes(x.id)))list.push(['health','','Проверить исходные данные',f.health.issues.filter(x=>['mismatch','card','opening'].includes(x.id)).map(x=>x.label).join(' · ')]);
@@ -137,7 +139,7 @@ export function reminderDialog(openForm,f) {
   openForm('Центр уведомлений',
     '<button type="button" class="line" data-action="payments"><div><b>'+message+'</b>' +
     '<small>График платежей в разделе «Кредиты»</small></div><b>›</b></button>' +
-    group('Деньги и риски',['budget','health','payCard','debts','feed'])+
+    group('Деньги и риски',['budget','health','payCard','debts','feed','reviewPlans'])+
     group('Проверить поступления',['edit','redeem','saving','savings'])+
     group('Необычные расходы и подписки',['signals'])+
     (!list.length&&!near.length?'<p>Сейчас нет предупреждений по внесённым операциям.</p>':'')+
