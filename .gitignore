@@ -58,3 +58,4 @@ node_modules/
 dist/
 
 !/README.html
+!/docs/screenshots/breakdown.png

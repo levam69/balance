@@ -7,8 +7,8 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using Row = System.Collections.Generic.Dictionary<string, object>;
 
-[assembly: System.Reflection.AssemblyVersion("2.2.1.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.2.1.0")]
+[assembly: System.Reflection.AssemblyVersion("2.2.2.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.2.2.0")]
 
 internal sealed class BalanceWindow : Form
 {
@@ -26,7 +26,7 @@ internal sealed class BalanceWindow : Form
         profileSlot=slot;
         tray.BalloonTipClicked += (o,e) => {WindowState=FormWindowState.Normal; Activate();};
         FormClosed += (o,e) => tray.Dispose();
-        Text = "Баланс 2.2.1   /   Профиль " + slot + (store.IsPrivate?"   ·   С паролем":"");
+        Text = "Баланс 2.2.2   /   Профиль " + slot + (store.IsPrivate?"   ·   С паролем":"");
         var screen = Screen.FromPoint(Cursor.Position).WorkingArea;
         MinimumSize = new Size(380, 420);
         Width = Math.Min(1460, screen.Width - 32);

@@ -14,9 +14,9 @@ blockquote{border-left:4px solid #cf9931;margin:1rem 0;padding-left:1rem}li{marg
 <h1 id="section">Баланс</h1>
 <p><strong>Сколько можно потратить сегодня, чтобы хватило до зарплаты?</strong></p>
 <p>Личный и семейный бюджет для Windows. Работает локально, без регистрации и подключения к банку.</p>
-<p><strong>2.2.1</strong>　·　Windows x64　·　Русский интерфейс　·　<a href="LICENSE.txt">MIT</a></p>
+<p><strong>2.2.2</strong>　·　Windows x64　·　Русский интерфейс　·　<a href="LICENSE.txt">MIT</a></p>
 </div>
-<p><strong><a href="https://github.com/levam69/balance/releases/download/v2.2.1/Balance-2.2.1-Windows-x64.zip">Скачать Баланс для Windows x64 · ZIP</a></strong> · <a href="README.txt">Руководство</a> · <a href="CHANGELOG.md">Что нового</a></p>
+<p><strong><a href="https://github.com/levam69/balance/releases/download/v2.2.2/Balance-2.2.2-Windows-x64.zip">Скачать Баланс для Windows x64 · ZIP</a></strong> · <a href="README.txt">Руководство</a> · <a href="CHANGELOG.md">Что нового</a></p>
 <p><a href="#quick-start">Быстрый старт</a> · <a href="#features">Возможности</a> · <a href="#privacy">Приватность</a> · <a href="#development">Разработка</a> · <a href="BUILD.md">Сборка</a></p>
 <p><a href="docs/screenshots/today.png"><img src="docs/screenshots/today.png" alt="Главный экран Баланса с доступной суммой на сегодня, планом платежей и расходами по категориям" /></a></p>
 <p>На примере выше на счетах <strong>114 660 ₽</strong>, а на сегодня осталось <strong>2 874,40 ₽</strong>. Разница складывается из будущих обязательств, резерва, накоплений и бюджета на следующие дни. Нажмите на дневную сумму, чтобы посмотреть расчёт, или выберите <strong>«Проверить покупку»</strong>, чтобы оценить трату до оплаты.</p>
@@ -24,7 +24,7 @@ blockquote{border-left:4px solid #cf9931;margin:1rem 0;padding-left:1rem}li{marg
 <p><a id="quick-start" name="quick-start"></a></p>
 <h2 id="section-1">Быстрый старт</h2>
 <p>Для запуска нужны Windows x64, .NET Framework 4.8 и Microsoft Edge WebView2 Runtime.</p>
-<p><strong>Готовая сборка.</strong> <a href="https://github.com/levam69/balance/releases/download/v2.2.1/Balance-2.2.1-Windows-x64.zip">Скачайте архив с Balance.exe</a>. В Проводнике выберите <strong>Извлечь всё</strong> и запустите <strong>Balance.exe</strong> из распакованной папки. Оставьте три библиотеки DLL и папку <a href="app/">app</a> рядом с программой. Выберите папку, доступную для записи.</p>
+<p><strong>Готовая сборка.</strong> <a href="https://github.com/levam69/balance/releases/download/v2.2.2/Balance-2.2.2-Windows-x64.zip">Скачайте архив с Balance.exe</a>. В Проводнике выберите <strong>Извлечь всё</strong> и запустите <strong>Balance.exe</strong> из распакованной папки. Оставьте три библиотеки DLL и папку <a href="app/">app</a> рядом с программой. Выберите папку, доступную для записи.</p>
 <p><strong>Если вы скачали исходный код</strong>, откройте PowerShell в корне проекта. При первой сборке понадобится интернет для загрузки WebView2 SDK из NuGet.</p>
 <pre><code class="language-powershell">./src/build.ps1
 ./dist/Balance/Balance.exe
@@ -75,6 +75,8 @@ blockquote{border-left:4px solid #cf9931;margin:1rem 0;padding-left:1rem}li{marg
 <h3 id="section-3">Фактические расходы и прогноз</h3>
 <p>Сравните, на что уже ушли деньги и как могут распределиться будущие траты. Покупки с кредитки учитываются в день покупки. Погашение задолженности отдельно отражается в движении денег.</p>
 <p><a href="docs/screenshots/analytics.png"><img src="docs/screenshots/analytics.png" alt="Светлая тема. Расходы за месяц и прогноз по категориям" /></a></p>
+
+<p>Наведите на сектор кольца или название категории, чтобы увидеть расходы по магазинам, ресторанам и сервисам. Нажмите, чтобы закрепить разбивку. Выберите магазин, чтобы открыть его операции. В прогнозе суммы без конкретной покупки показаны отдельно.</p><p><a href="docs/screenshots/breakdown.png"><img src="docs/screenshots/breakdown.png" alt="Расходы по магазинам и будущие списания за подписки"></a></p>
 <h3 id="section-4">Вклады и проценты</h3>
 <p>Выберите капитализацию, ежемесячную выплату на счёт или возврат с процентами в конце срока. Расчётные проценты на вкладе видны в капитале. Для зачисления на счёт можно связать выплату с уже импортированной операцией.</p>
 <p><a href="docs/screenshots/deposits.png"><img src="docs/screenshots/deposits.png" alt="Тёмная тема. Три вклада с разными способами начисления процентов" /></a></p>
