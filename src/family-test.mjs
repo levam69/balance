@@ -48,6 +48,8 @@ assert.ok(report.csv.includes("'=one;")&&report.csv.includes("' +cmd")&&report.c
 assert.equal(incomeReport(data,{owner:'me',account:a.id,from:now}).total,10123);
 assert.equal(incomeReport(data,{until:yesterday}).total,0);
 assert.equal(incomeReport(joint,{until:yesterday}).total,10123);
+assert.equal(incomeReport(data,{},new Set(['saving:0'])).total,500);
+assert.equal(incomeReport(data,{},new Set()).count,0);
 const input=originalRows([{A:'Дата',B:'Тип операции',C:'Категория',D:'Сумма в рублях',E:'Описание',F:'Состояние',G:'Номер счёта/карты зачисления'},
  {A:'01.01.2025 13:15',B:'Доходы',C:'Зарплата',D:'5000',E:'Аванс',F:'Активная',G:'1111'}]);
 assert.equal(input.purchases[0].type,'income');

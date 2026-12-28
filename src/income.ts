@@ -19,11 +19,12 @@ export function csvCell(value:unknown){
   const safe=/^\s*[=+@-]/.test(v)?"'"+v:v;
   return '"'+safe.replaceAll('"','""')+'"';
 }
-export function incomeReport(s:Ledger,{from='',until=today(),owner='',account=''}={}){
+export function incomeReport(s:Ledger,{from='',until=today(),owner='',account=''}={},selection?:ReadonlySet<string>){
   const accounts=new Map(s.accounts.map(a=>[a.id,accountTitle(a)]));
   const names:Record<string,string>={me:s.me||'Я',partner:s.partner||'Партнёр',shared:s.sharedName||'Общее',...s.members};
   const rows=incomeRows(s,until>today()?today():until).filter(r=>r.date>=from&&(!owner||ownerOf(r)===owner)&&
-    (!account||(r.accountId||'none')===account));
+    (!account||(r.accountId||'none')===account)&&
+    (!selection||selection.has(r.depositIndex!=null?'saving:'+r.depositIndex:'edit:'+r.i)));
   const header=['Дата','Сумма в рублях','Категория','Описание','Счёт',...(s.familyEnabled?['Владелец']:[]),'Комментарий','Учёт'];
   const lines=rows.map(r=>[r.date,(r.value/100).toFixed(2).replace('.',','),r.category,r.name,
     accounts.get(r.accountId||'')||(r.depositIndex!=null?'Вклад':'Без привязки'),

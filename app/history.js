@@ -3,6 +3,7 @@ import { modal, field, select, cents } from './controls.js';
 import { activity } from './today.js';
 import { budget } from './budget.js';
 import { byAccount } from './cards.js';
+import { exportIncome } from './incomeUI.js';
 
 const kinds={'':'Все операции',expense:'Расходы',income:'Доходы',payment:'Погашения',transfer:'Переводы и возвраты'};
 const norm=s=>s.toLowerCase().replaceAll('ё','е').trim();
@@ -58,7 +59,7 @@ export function activityDialog(openForm,filter,save){
     input('flowMin','От, ₽','number')+input('flowMax','До, ₽','number')+
     (scope.family?field('Участник',select('flowOwner',{'':'Все участники',...people()},'')):'')+'</div></details></div>'+
     '<div class="historyActions">'+button('flowClear','Сбросить','subtle')+
-    '<button type="button" id="incomeCSV" data-action="exportIncome">Настроить выгрузку доходов</button>'+
+    button('incomeCSV','Выгрузить найденные доходы')+
     button('flowChoose','Выбрать покупки')+'</div>'+
     '<section id="flowEditor" hidden><label class="historyCheck"><input type="checkbox" id="flowAll">Все покупки по фильтру</label>'+
     '<div class="historyPair">'+field('Новая категория','<input list="flowNames" id="flowNewCategory" maxlength="90" placeholder="Не менять">')+
@@ -108,17 +109,20 @@ export function activityDialog(openForm,filter,save){
     const n=Array.from($('flowMore').querySelectorAll('input,select')).filter(el=>el.value).length;
     $('flowFilterCount').textContent=n?'· '+n:'';
     $('incomeCSV').hidden=type!=='income';
-    $('incomeCSV').dataset.id=month;
-    $('incomeCSV').dataset.owner=owner;
     const invalid=!!(from&&until&&from>until)||min>max||!!filters.querySelector(':invalid');
     rows=invalid?[]:list.filter(x=>(!type||x.kind===type)&&x.date.startsWith(month)&&x.date>=from&&(!until||x.date<=until)&&
       (!cat||cat===x.cat)&&(!account||x.accounts.includes(account))&&(!owner||x.users.includes(owner))&&
       x.amount>=min&&x.amount<=max&&x.search.includes(term));
     purchases=rows.map(x=>x.purchase).filter(Boolean);
+    $('incomeCSV').disabled=!rows.length;
     paint();
     if(invalid)$('flowCount').textContent='Проверьте даты и диапазон сумм.';
   }
   filters.oninput=draw;
+  $('incomeCSV').onclick=()=>{
+    const selection=new Set(rows.filter(x=>x.kind==='income').map(x=>x.action+':'+x.i));
+    if(selection.size)exportIncome(openForm,'','',selection);
+  };
   $('flowClear').onclick=()=>{for(const el of filters.querySelectorAll('input,select'))el.value='';draw();};
   $('flowChoose').onclick=()=>{
     bulk=!bulk;picked.clear();

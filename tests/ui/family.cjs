@@ -79,7 +79,18 @@ require('./harness.cjs')(async ({assert,fs,path,dir,p,errors,$,field,select,go,c
       await size(w);await fits('bank');await go('family');await fits('profile');await close();
       await go('stats');await fits('analytics');await go('exportIncome');await fits('income');await close();await go('now');
     }
-    console.log('OK card reuse, single expense, family switch and split, two salaries and CSV export');
+    await go('deposit');await field('title','Подработка');await field('fact','850');await submit();
+    await $('#feedTab').click();await $('#flowType').selectOption('income');
+    await $('#flowMore summary').click();await $('#flowMax').fill('900');
+    await $('#searchActivity').fill('Подработка');
+    assert.equal(await $('#flowRows .bankRow').count(),1);
+    await $('#incomeCSV').click();
+    assert.match(await $('#reportStatus').innerText(),/Поступлений · 1\s*\/\s*850 ₽/);
+    await $('#saveIncome').click();await p.waitForFunction(()=>document.querySelector('#reportStatus').textContent.includes('Сохранено'));
+    const subset=fs.readFileSync(path.join(dir,'test.csv'),'utf8');
+    assert.equal(subset.trim().split('\n').length,2);
+    assert.ok(subset.includes('Подработка')&&!subset.includes('Премия'));await close();
+    console.log('OK card reuse, single expense, family switch and split, two salaries and filtered CSV export');
     assert.deepEqual(errors,[]);
     console.log('OK mobile/desktop widths, no uncaught errors');
   }catch(err){
