@@ -21,7 +21,7 @@ export function movementLine(t){
   return '<div class="movement"><div class="row"><b>'+label+'</b><b>'+money(r.fact)+'</b></div>'+
     '<small>'+dateText(movementDate(t),true)+' · '+esc(title(t.from))+(loan?'':' → '+esc(title(t.to)))+'</small>'+
     (split?'<small>В основной долг '+money(split.principal)+' · проценты '+money(split.interest)+'</small>':'')+
-    '<small>'+(t.manualId?'Совпало с ручным платежом':!t.credit&&!t.debit?'Только история':
+    '<small>'+(t.manualMove?(t.settlement?'Ручной перевод · учтён во взаиморасчётах':'Ручной перевод'):t.manualId?'Совпало с ручным платежом':!t.credit&&!t.debit?'Только история':
       (t.out&&t.incoming?'Обе стороны подтверждены':t.from?'Одна строка выписки':'Учтено только зачисление'))+'</small></div>';
 }
 export function routeFields(fresh,links){

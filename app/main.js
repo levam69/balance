@@ -183,7 +183,16 @@ function monthDays(f, month) {
     if (r.type === 'income') d.historyIncome = (d.historyIncome || 0) + (r.fact || 0);
     else d.historyAmount = (d.historyAmount || 0) + (r.fact || 0);
   }
+  for(const t of state.transfers){
+    if(!scope.transfer(t)||t.manualId||t.kind==='loan')continue;
+    const date=movementDate(t);
+    if(date.startsWith(month))(result[Number(date.slice(-2))-1].moves??=[]).push(t);
+  }
   return result;
+}
+function calendarEntries(day){
+  return (day.moves||[]).map(movementLine).join('')+
+    day.items.map(i=>entry(i)).join('')+(day.events||[]).map(savingLine).join('');
 }
 let previousScope;
 function render() {
@@ -329,7 +338,7 @@ function render() {
   }
 
   if (mode === 'list'){
-    const monthList = days.map(d=>d.items.map(i=>entry(i)).join('')+(d.events||[]).map(savingLine).join('')).join('');
+    const monthList = days.map(calendarEntries).join('');
     $('body').innerHTML =
       '<div class="list">' + (monthList || '<p class="emptytext">Операций пока нет</p>') + '</div>';
   } else {
@@ -346,6 +355,18 @@ function render() {
         return sum+(subscription(r)?(r.fact??r.plan):0);
       },0);
       const other=d.expense+d.extra+(d.historyAmount||0)-subs;
+      const income=d.income+(d.historyIncome||0);
+      const label=[
+        dateText(d.date,true),
+        income?'поступления '+money(income):'',
+        d.loan?'кредит '+money(d.loan):'',
+        subs?'подписки '+money(subs):'',
+        other?'расходы '+money(other):'',
+        d.moves?'переводов '+d.moves.length:'',
+        d.lock?'отложено '+money(d.lock):'',
+        d.balance!==null?'к вечеру '+money(d.balance):'',
+        d.low<f.reserve?'ниже резерва':''
+      ].filter(Boolean).join(', ');
       const styles = [
         d.date === selected ? 'chosen' : '',
         d.date === now ? 'today' : '',
@@ -364,14 +385,14 @@ function render() {
         styles +
         '" data-action="day" data-id="' +
         d.date +
-        '" title="' +
-        dateText(d.date) +
-        (d.balance === null ? '' : ' — ' + money(d.balance)) +
-        '"><b>' +
+        '" aria-label="'+label+'" title="'+label+'" aria-pressed="'+(d.date===selected)+'"'+
+        (d.date===now?' aria-current="date"':'')+
+        '><b>' +
         Number(d.date.slice(-2)) +
+        (d.moves?' <i aria-hidden="true">⇄</i>':'')+
         '</b>' +
-        (d.income || d.historyIncome
-          ? '<span class="plus">+' + compact(d.income + (d.historyIncome || 0)) + '</span>'
+        (income
+          ? '<span class="plus">+' + compact(income) + '</span>'
           : '') +
         (d.loan ? '<span class="loan">−' + compact(d.loan) + '</span>' : '') +
         (subs?'<span class="subscription" title="Подписки" aria-label="Подписки '+money(subs)+'">−'+compact(subs)+'</span>':'')+
@@ -387,20 +408,6 @@ function render() {
     }
     grid += '<div class="empty"></div>'.repeat((7 - ((blanks + first - 1 + days.length) % 7)) % 7);
     $('body').innerHTML = '<div class="grid">' + grid + '</div>';
-  }
-  for (const btn of $('body').querySelectorAll('button.day')) {
-    const date = btn.dataset.id;
-    if (!date) continue;
-    if (date === now) btn.setAttribute('aria-current', 'date');
-    btn.setAttribute('aria-pressed', String(date === selected));
-    const item = days[Number(date.slice(-2)) - 1];
-    btn.setAttribute(
-      'aria-label',
-      dateText(date, true) +
-        (item.loan ? ', кредит ' + money(item.loan) : '') +
-        (item.balance !== null ? ', к вечеру ' + money(item.balance) : '') +
-        (item.low < f.reserve ? ', ниже резерва' : ''),
-    );
   }
   const summary = (name, value) =>
     '<div class="row"><small>' + name + '</small><strong>' + money(value) + '</strong></div>';
@@ -423,8 +430,7 @@ function render() {
       ? dayBudget(f,day)
       : '') +
     '</div>' +
-    (state.transfers.filter(t=>scope.transfer(t)&&!t.manualId&&t.kind!=='loan'&&movementDate(t)===selected).map(movementLine).join('') +
-     day.items.map((i) => entry(i)).join('') + (day.events || []).map(savingLine).join('') ||
+    (calendarEntries(day) ||
       '<p class="emptytext">На этот день записей нет</p>') +
     (selected < start
       ? (selected >= historyStart() ? '<button class="wide ghost" data-action="add">＋ Записать в историю</button>' : '')

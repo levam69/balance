@@ -24,6 +24,14 @@ require('./harness.cjs')(async({assert,p,$,ready,go,field,select,submit,size,fit
   await field('period','2020-01');assert.equal(await $('[name=allocation]').inputValue(),'pair');
   await close();const after=await snap();
   for(const key of ['actual','income','expense'])assert.equal(after[key],before[key]);
+  await go('home');await size(375);await fits('calendar with transfers');
+  const today=$('#body [aria-current=date]');
+  assert.match(await today.getAttribute('aria-label'),/переводов 2/);
+  assert.equal(await $('#detail .movement').count(),2);
+  await go('list');
+  assert.equal(await $('#body .movement').count(),2);
+  assert.match(await $('#body .movement').first().innerText(),/Ручной перевод · учтён во взаиморасчётах/);
+  await size(1280);await go('calendar');await go('now');
   await $('#personTab').click();await select('viewer','member1');await go('openMember');await ready();
   assert.match(await $('#memberView').innerText(),/4\s*850 ₽/);
   await go('memberSettings');await field('reserve',500);await field('usual',150);await submit();
@@ -33,5 +41,10 @@ require('./harness.cjs')(async({assert,p,$,ready,go,field,select,submit,size,fit
   assert.match(await $('#memberView').innerText(),/4\s*800 ₽/);
   await $('#householdTab').click();await ready();assert.equal((await snap()).actual,after.actual-5000);
   await $('#personalTab').click();await ready();assert.equal((await snap()).actual,492500);
+  await go('home');await go('list');
+  assert.equal(await $('#body .movement').count(),1);
+  assert.doesNotMatch(await $('#body .movement').innerText(),/Карта 2/);
+  const personal=await snap();
+  assert.deepEqual([personal.actual,personal.income,personal.expense],[492500,0,0]);
   assert.deepEqual(errors,[]);console.log('OK household of three, monthly shares, transfers and persistence');
 });
