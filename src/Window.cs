@@ -40,8 +40,15 @@ internal sealed class BalanceWindow : Form
     {
         try
         {
+#if BALANCE_UI_TEST
+            // Elevated Windows runners may ignore the WebView2 environment overrides.
+            var profile = Path.Combine(Application.StartupPath, "wv-test");
+            var testOptions = new CoreWebView2EnvironmentOptions("--remote-debugging-port=0 --disable-background-networking --disable-gpu --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows");
+            var environment = await CoreWebView2Environment.CreateAsync(null, profile, testOptions);
+#else
             var profile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BalancePortable", "WebCache");
             var environment = await CoreWebView2Environment.CreateAsync(null, profile);
+#endif
             if (IsDisposed) return;
             var options = environment.CreateCoreWebView2ControllerOptions();
             options.IsInPrivateModeEnabled = true;

@@ -14,9 +14,12 @@ for (const file of ['WebView2Loader.dll','Microsoft.Web.WebView2.WinForms.dll','
 }
 fs.cpSync(path.join(build,'app'),path.join(dir,'app'),{recursive:true,filter:f=>!fs.lstatSync(f).isSymbolicLink()&&(/\.(js|html|css)$/.test(f)||fs.statSync(f).isDirectory())});
 assert(!fs.existsSync(path.join(dir,'data')));
-if(name==='family'||name==='portable'){
+const nativeChooser=name==='family'||name==='portable';
+const testHost=process.env.GITHUB_ACTIONS==='true'||process.env.BALANCE_TEST_HOST==='1';
+if(nativeChooser||testHost){
 fs.mkdirSync(path.join(dir,'src'));
 for(const file of ['Ledger.cs','Window.cs','Vault.cs'])fs.copyFileSync(path.join(root,'src',file),path.join(dir,'src',file));
+if(nativeChooser){
 // Exercise the real WebView bridge, replacing only the native file chooser in the disposable host.
 const host=path.join(dir,'src','Window.cs');
 const readHost=fs.readFileSync(host,'utf8');
@@ -25,7 +28,9 @@ const output=name==='family'?'test.csv':'portable.balance';
 const match=new RegExp('if\\s*\\('+chooser+'\\.ShowDialog\\(this\\)\\s*==\\s*DialogResult.OK\\)');
 assert(match.test(readHost));
 fs.writeFileSync(host,readHost.replace(match,chooser+'.FileName=Path.Combine(Application.StartupPath,"'+output+'"); if(true)'));
+}
 execFileSync(path.join(process.env.WINDIR,'Microsoft.NET/Framework64/v4.0.30319/csc.exe'), [
+  ...(testHost?['/define:BALANCE_UI_TEST']:[]),
   '/nologo','/target:winexe','/platform:x64','/optimize+','/codepage:65001','/out:Balance.exe',
   '/r:System.Security.dll','/r:System.Web.Extensions.dll','/r:Microsoft.Web.WebView2.Core.dll',
   '/r:Microsoft.Web.WebView2.WinForms.dll',...['Ledger.cs','Window.cs','Vault.cs'].map(f=>path.join('src',f))
@@ -38,7 +43,7 @@ async function test(run){
   const activePort=path.join(profile,'EBWebView','DevToolsActivePort');
   app=spawn(path.join(dir,'Balance.exe'),[],{
     cwd:dir,windowsHide:process.env.GITHUB_ACTIONS!=='true',
-    env:{...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port=0 --disable-background-networking --disable-gpu --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows',
+    env:testHost?process.env:{...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port=0 --disable-background-networking',
       WEBVIEW2_USER_DATA_FOLDER:profile}
   });
   let browser,p;
