@@ -30,6 +30,19 @@ require('./harness.cjs')(async ({assert,fs,path,dir,p,errors,$,field,select,go,c
     assert.deepEqual(after.slice(0,8),[900000,11400000,600000,0,0,900000,11400000,1]);
     assert.ok(after[8]>due);assert.equal(after[9],2100000);
     await p.reload();await ready();assert.deepEqual(await result(),after);
+    const revise=async amount=>{
+      await $('.recentLine [data-action=edit]').first().click();await field('fact',amount);
+      const forecast=(await $('#impactPreview .row').filter({hasText:'Лимит в день'}).locator('b').innerText()).split('→').at(-1).replace(/\s/g,'');
+      await submit();await p.reload();await ready();
+      const actual=await p.evaluate(async()=>{
+        const {money}=await import('./core.js'),{run}=await import('./finance.js');
+        return money(run().limit).replace(/\s/g,'');
+      });
+      assert.equal(forecast,actual);
+    };
+    await revise(4500);
+    const partial=await result();assert.equal(partial[5],450000);assert.equal(partial[8],due);
+    await revise(9000);assert.deepEqual(await result(),after);
     const metrics=()=>p.evaluate(async()=>{
       const {state,today}=await import('./core.js');
       const {run}=await import('./finance.js');

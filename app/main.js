@@ -464,16 +464,24 @@ function openForm(title, html, submit, button = 'Сохранить') {
   if (!modal.open) modal.showModal();
   modal.scrollTop = 0;
 }
-function restoreCardDue(r,item) {
-  const match=state.cardMatches?.[r.id];
-  if(!match) return;
-  const due=state.records.find(x=>x.id===match.due);
-  if(due||match.due?.startsWith('minimum:')) {
-    const part=item?.type==='loan' && item.name===r.name && item.owner===r.owner ? Math.min(match.part,item.fact||0):0;
-    if(due)due.plan+=match.part-part;
-    if(part) {match.part=part;return;}
+function revisePayment(model,r,item,interest) {
+  if(interest!==undefined||(!item&&model.interestOverrides?.[r.id]!=null)){
+    model.interestOverrides={...model.interestOverrides};
+    if(interest&&item?.type==='loan')model.interestOverrides[r.id]=cents(interest);
+    else delete model.interestOverrides[r.id];
   }
-  delete state.cardMatches[r.id];
+  const match=model.cardMatches?.[r.id];
+  if(!match)return;
+  const index=model.records.findIndex(x=>x.id===match.due);
+  const due=model.records[index];
+  // Only the unpaid remainder can be assigned in addition to this payment's old share.
+  const available=match.part+Math.max(0,(due?.plan||0)-(due?.fact||0));
+  const same=item?.type==='loan'&&item.name===r.name&&item.owner===r.owner;
+  const part=same?Math.min(available,item.fact||0):0;
+  model.cardMatches={...model.cardMatches};
+  if(due)model.records[index]={...due,plan:due.plan+match.part-part};
+  if(part&&(due||match.due?.startsWith('minimum:')))model.cardMatches[r.id]={...match,part};
+  else delete model.cardMatches[r.id];
 }
 function edit(id, kind = 'expense', template=null, planOnly=false) {
   const existing = state.records[id];
@@ -641,15 +649,12 @@ function edit(id, kind = 'expense', template=null, planOnly=false) {
       if (v.exactInterest && cents(v.exactInterest)>(item.fact||0)){
         alert('Проценты не могут превышать фактический платёж.');return false;
       }
-      if(existing && v.exactInterest!==undefined) {
-        state.interestOverrides??={};
-        if(v.exactInterest && item.type==='loan') state.interestOverrides[item.id]=cents(v.exactInterest);
-        else delete state.interestOverrides[item.id];
-      }
       if (v.remember && ['expense','extra'].includes(item.type)) learn(state, item.name, item.category);
-      if (existing) restoreCardDue(existing,item);
-      if (existing) skipSalary(state,existing);
       state.records=records;
+      if(existing){
+        revisePayment(state,existing,item,v.exactInterest);
+        skipSalary(state,existing);
+      }
       if (screen === 'stats') analytics.showItem(item);
       selected = item.date;
     },
@@ -692,9 +697,10 @@ function edit(id, kind = 'expense', template=null, planOnly=false) {
     const card=byAccount(v.walletAccount);
     if(card && v.kind==='income'){box.textContent='Для возврата долга используйте «Счета» → «Внести платёж».';return;}
     if(card && v.kind==='loan'){box.textContent='Для платежа выберите счёт с собственными деньгами.';return;}
-    const {records,error,repeats}=entryPlan(v);
+    const {item,records,error,repeats}=entryPlan(v);
     if(error){box.textContent=error;return;}
     const draft={...state,records};
+    if(existing)revisePayment(draft,existing,item,v.exactInterest);
     if(existing&&generated(existing)){
       const key=existing.owner==='partner'?'partnerSalary':'salary';
       if(state[key])draft[key]={...state[key],skip:[...state[key].skip]};
@@ -1120,8 +1126,7 @@ document.addEventListener('click', async (e) => {
       return;
     case 'remove':
       if (confirm('Удалить эту запись из календаря?')) {
-        if(state.interestOverrides)delete state.interestOverrides[state.records[Number(id)].id];
-        restoreCardDue(state.records[Number(id)]);
+        revisePayment(state,state.records[Number(id)]);
         skipSalary(state,state.records[Number(id)]);
         state.records.splice(Number(id), 1);
         modal.close();
