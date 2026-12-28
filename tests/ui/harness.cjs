@@ -7,7 +7,6 @@ const { chromium } = require(require.resolve('playwright-core',{paths:[__dirname
 const root = path.resolve(__dirname,'../..');
 const name=path.basename(process.argv[1],'.cjs');
 const build=path.resolve(process.env.BALANCE_TEST_BUILD||path.join(root,'dist','Balance'));
-const net=require('node:net');
 const dir = fs.mkdtempSync(path.join(__dirname, 'run-'));
 console.log('QA profile:',dir);
 for (const file of ['WebView2Loader.dll','Microsoft.Web.WebView2.WinForms.dll','Microsoft.Web.WebView2.Core.dll','Balance.exe']) {
@@ -35,21 +34,22 @@ execFileSync(path.join(process.env.WINDIR,'Microsoft.NET/Framework64/v4.0.30319/
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let app;
 async function test(run){
-  const port=await new Promise((resolve,reject)=>{
-    const server=net.createServer().on('error',reject);
-    server.listen(0,'127.0.0.1',()=>{const n=server.address().port;server.close(()=>resolve(n))});
-  });
-  const url = 'http://127.0.0.1:'+port;
+  const profile=path.join(dir,'wv-test');
+  const activePort=path.join(profile,'EBWebView','DevToolsActivePort');
   app=spawn(path.join(dir,'Balance.exe'),[],{
-    cwd:dir,windowsHide:true,
-    env:{...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port='+port+' --disable-background-networking --disable-gpu --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows',
-      WEBVIEW2_USER_DATA_FOLDER:path.join(dir,'wv-test')}
+    cwd:dir,windowsHide:process.env.GITHUB_ACTIONS!=='true',
+    env:{...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port=0 --disable-background-networking --disable-gpu --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows',
+      WEBVIEW2_USER_DATA_FOLDER:profile}
   });
   let browser,p;
   for(let i=0;i<100;i++){
     if(app.exitCode!=null) throw Error('Host closed: '+app.exitCode);
     try {
-      if(!browser) browser=await chromium.connectOverCDP(url,{timeout:5000});
+      if(!browser){
+        const [port,endpoint]=fs.readFileSync(activePort,'utf8').trim().split(/\r?\n/);
+        if(!/^\d+$/.test(port)||!endpoint?.startsWith('/devtools/browser/'))throw Error('Waiting for DevTools');
+        browser=await chromium.connectOverCDP('ws://127.0.0.1:'+port+endpoint,{timeout:5000});
+      }
       p=browser.contexts().flatMap(c=>c.pages()).find(x=>x.url().startsWith('https://balance.local/'));
       if(p)break;
     } catch (err) { if(i===12 || i===50)console.log(err.message.slice(0,300));browser=null; }
@@ -59,6 +59,7 @@ async function test(run){
     console.error('WebView2 pages:',browser?.contexts().flatMap(c=>c.pages().map(x=>x.url())));
     execFileSync('powershell.exe',['-NoProfile','-Command',`
       Get-Process -Id ${app.pid} | Format-List MainWindowTitle,Responding,SessionId
+      Get-CimInstance Win32_Process -Filter "ParentProcessId=${app.pid}" | ForEach-Object {$_.Name; $_.CommandLine.Split(' ') -match '^--(remote-debugging|user-data-dir|webview-exe)' }
       Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Select-Object Id,SessionId
       Add-Type -AssemblyName UIAutomationClient
       $root=[Windows.Automation.AutomationElement]::RootElement
