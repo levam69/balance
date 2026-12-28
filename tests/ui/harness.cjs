@@ -42,20 +42,34 @@ async function test(run){
   const url = 'http://127.0.0.1:'+port;
   app=spawn(path.join(dir,'Balance.exe'),[],{
     cwd:dir,windowsHide:true,
-    env:{...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port='+port+' --disable-background-networking',
+    env:{...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port='+port+' --disable-background-networking --disable-gpu --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows',
       WEBVIEW2_USER_DATA_FOLDER:path.join(dir,'wv-test')}
   });
   let browser,p;
   for(let i=0;i<100;i++){
     if(app.exitCode!=null) throw Error('Host closed: '+app.exitCode);
     try {
-      if(!browser) browser=await chromium.connectOverCDP(url,{timeout:1000});
+      if(!browser) browser=await chromium.connectOverCDP(url,{timeout:5000});
       p=browser.contexts().flatMap(c=>c.pages()).find(x=>x.url().startsWith('https://balance.local/'));
       if(p)break;
     } catch (err) { if(i===12 || i===50)console.log(err.message.slice(0,300));browser=null; }
     await sleep(250);
   }
-  assert(p,'WebView2 page missing');
+  if(!p){
+    console.error('WebView2 pages:',browser?.contexts().flatMap(c=>c.pages().map(x=>x.url())));
+    execFileSync('powershell.exe',['-NoProfile','-Command',`
+      Get-Process -Id ${app.pid} | Format-List MainWindowTitle,Responding,SessionId
+      Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Select-Object Id,SessionId
+      Add-Type -AssemblyName UIAutomationClient
+      $root=[Windows.Automation.AutomationElement]::RootElement
+      $filter=New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ProcessIdProperty,[int]${app.pid})
+      $root.FindAll([Windows.Automation.TreeScope]::Children,$filter) | ForEach-Object {
+        $_.Current.Name
+        $_.FindAll([Windows.Automation.TreeScope]::Children,[Windows.Automation.Condition]::TrueCondition) | ForEach-Object {$_.Current.Name}
+      }
+    `],{stdio:'inherit',windowsHide:true});
+    assert.fail('WebView2 page missing');
+  }
   p.setDefaultTimeout(9000);
   const errors=[];
   p.on('pageerror',err=>{errors.push(err.message); console.error(err.message)});
