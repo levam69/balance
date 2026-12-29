@@ -1,0 +1,31 @@
+require('./harness.cjs')(async({assert,p,$,ready,go,field,select,submit,snap,close,size,shot,errors})=>{
+  await ready();await size(1280);
+  await go('accounts');await go('addAccount');await field('source','Банк');await field('mask','5555');
+  await field('alias','Основной');await $('form button[type=submit]').click();
+  await field('acct0','20 000,55');await $('[name=acct0]').press('ArrowUp');
+  assert.equal(await $('[name=acct0]').inputValue(),'20\u00a0001,55');
+  await submit();
+  const cash=(await snap()).accounts[0].id;
+  await go('debts');await go('newCard');await field('source','Банк');await field('mask','6666');
+  await field('alias','Кредитка');await field('cardLimit',120000);await field('cardDebt',110000);
+  await field('charged',4000);await field('minPercent',10);await shot('percent');
+  await $('form button[type=submit]').click();await p.waitForFunction(()=>!document.body.inert&&!document.querySelector('#form button[type=submit]'));await close();await ready();
+  const amounts=()=>p.evaluate(async()=>{
+    const {state,today}=await import('./core.js'),{cardBreakdown}=await import('./cards.js');
+    const {balances}=await import('./wallet.js'),{run}=await import('./finance.js');
+    const parts=cardBreakdown(state.cards[0]),f=run();
+    return [f.actual,balances(state,today()).get(state.accounts[0].id),parts.total,parts.available,f.pending[0]?.remaining];
+  });
+  assert.deepEqual(await amounts(),[2000155,2000155,11000000,1400000,1100000]);
+  await go('debts');await go('payCard');assert.equal(await $('[name=from]').inputValue(),cash);
+  await field('payment',5000);await submit();
+  assert.deepEqual(await amounts(),[1500155,1500155,10500000,1500000,600000]);
+  await go('payCard');await submit();await p.reload();await ready();
+  assert.deepEqual(await amounts(),[900155,900155,9900000,2100000,990000]);
+  await go('home');await go('list');await shot('paid');
+  assert.match(await $('#body').innerText(),/4\s*000 ₽ на проценты/);
+  await go('add');await field('fact',7000);await field('title','Продукты');
+  await select('walletAccount',(await snap()).accounts[1].id);await submit();
+  assert.deepEqual(await amounts(),[900155,900155,10600000,1400000,1060000]);
+  assert.deepEqual(errors,[]);console.log('OK percent, partial payments, calendar interest, credit reuse and cash');
+});

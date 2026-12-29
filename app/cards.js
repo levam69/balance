@@ -20,7 +20,7 @@ export function validateCards(s       ,accounts                    ){
     if((c.interest!=null&&!amountOk(c.interest)) || (c.grace && (!validDate(c.grace.due)||
       !amountOk(c.grace.amount)||!Number.isSafeInteger(c.grace.paid)))) throw Error('Проверьте проценты и льготный период.');
     const p=c.minimum;
-    if(p&&(!validDate(p.date)||!amountOk(p.amount)||!p.amount||typeof p.id!=='string'||p.id.length>40||
+    if(p&&(!validDate(p.date)||!amountOk(p.amount)||(!p.amount&&!p.percent)||(p.percent!=null&&(!Number.isFinite(p.percent)||p.percent<=0||p.percent>100))||typeof p.id!=='string'||p.id.length>40||
       typeof p.repeat!=='boolean'))throw Error('Проверьте минимальный платёж и дату.');
     used.add(c.accountId);
     loans.add(JSON.stringify([c.name,c.owner]));
@@ -120,9 +120,14 @@ export function gracePlans(s=state,snapshot                                 ){
 export function withMinimums(s       ,rows        ,until       ,snapshot                                 ){
   const result=rows.filter(r=>!r.id?.startsWith('minimum:'));
   const paid=new Map               ();
-  function apply(id        ,n=0){if(id?.startsWith('minimum:'))paid.set(id,(paid.get(id)||0)+n);}
-  for(const x of Object.values(s.cardMatches||{}))apply(x.due,x.part);
-  for(const t of s.transfers||[])apply(t.dueId,t.applied);
+  const targets=new Map               ();
+  function apply(id        ,n=0,target        ){
+    if(!id?.startsWith('minimum:'))return;
+    paid.set(id,(paid.get(id)||0)+n);
+    if(target&&amountOk(target))targets.set(id,Math.max(target,targets.get(id)||0));
+  }
+  for(const x of Object.values(s.cardMatches||{}))apply(x.due,x.part,x.target);
+  for(const t of s.transfers||[])apply(t.dueId,t.applied,t.dueTarget);
   for(const c of s.cards||[]){
     const p=c.minimum;
     if(!p)continue;
@@ -137,10 +142,12 @@ export function withMinimums(s       ,rows        ,until       ,snapshot        
         balance=Math.max(0,balance-optional);
         optional=0;
       }
-      const amount=Math.max(0,p.amount-(paid.get(id)||0));
-      if(!amount||!balance)continue;
-      if(i && !((paid.get(id)||0)>0))balance+=Math.round(Math.max(0,balance-optional)*c.rate/1200);
-      const plan=Math.min(balance,amount);
+      const covered=paid.get(id)||0;
+      if(i && !covered)balance+=Math.round(Math.max(0,balance-optional)*c.rate/1200);
+      // Freeze a billed minimum after the first contribution, even after new purchases.
+      const target=p.percent?(targets.get(id)??Math.max(1,Math.round(balance*p.percent/100))):p.amount;
+      const plan=Math.min(balance,target-covered);
+      if(plan<=0)continue;
       if(date>=s.openingTime.slice(0,10))result.push({id,date,plan,fact:null,type:'loan',name:c.name,
         owner:c.owner,ownerOverride:true,category:'Кредиты',estimate:i>0});
       balance-=plan;

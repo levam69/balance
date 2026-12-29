@@ -215,6 +215,7 @@ export function registerPayment(s,m,c,used){
   const due=candidates.find(x=>diff(x,r)<=1&&x.plan-(x.fact||0)===r.fact)||candidates[0];
   if(due){
     const part=Math.min(r.fact,due.plan-(due.fact||0));
+    if(c.minimum?.percent)m.dueTarget=due.plan-(due.fact||0);
     due.plan-=part;
     m.dueId=due.id;
     m.applied=part;

@@ -43,13 +43,13 @@ export function walletDialog(f,openForm) {
   function read() {
     const list = accounts.map((a,i)=>({id:a.id, delta:cents(e['acct'+i].value)-amounts.get(a.id)}));
     const change = list.reduce((sum,c,i)=>sum+(accounts[i].owner==='me'?c.delta:0),0);
-    if (e.allocate?.checked) e.loose.value = Math.max(0,loose.me-change)/100;
+    if (e.allocate?.checked) setCash(e.loose,Math.max(0,loose.me-change));
     for(const owner of owners)list.push({id:'',owner,delta:cents(e[looseName(owner)].value)-loose[owner]});
     return list;
   }
   function update(event) {
     const name = event?.target.name || '';
-    if (name==='allocate' && !e.allocate.checked) e.loose.value=loose.me/100;
+    if (name==='allocate' && !e.allocate.checked) setCash(e.loose,loose.me);
     if (name==='loose' && e.allocate) e.allocate.checked=false;
     if (name.startsWith('acct')) touched.add(accounts[Number(name.slice(4))].id);
     const change = read().reduce((sum,c)=>sum+c.delta,0);

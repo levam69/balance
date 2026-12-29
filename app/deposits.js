@@ -1,7 +1,7 @@
 import {cashAccounts,payoutSchedule} from './depositPayouts.js';
 import {budget} from './budget.js';
 import { $, escapeText as esc, today, dateText, money, state, start, person } from './core.js';
-import { form, field, select, cashField, dateField, whoField, cents, modal, card } from './controls.js';
+import { form, field, select, setCash,cashField, dateField, whoField, cents, modal, card } from './controls.js';
 import { validateDeposit, estimate, simulateTopUps } from './savings.js';
 import { monthlyDate } from './schedule.js';
 import { run } from './finance.js';
@@ -111,7 +111,7 @@ function wireSimulator() {
   for (const button of $('savings').querySelectorAll('[data-model]')) {
     button.onclick = () => {
       const d = state.deposits[button.dataset.model];
-      input('Base').value = d.principal/100;
+      setCash(input('Base'),d.principal);
       input('Rate').value = d.rate;
       input('Mode').value = d.mode;
       open.value = d.open;

@@ -32,7 +32,7 @@ import {historyDialog,revertImport,movementLine} from './movementUI.js';
 import {movementDate} from './movements.js';
 import {loanLedger} from './interest.js';
 import { linked, byAccount } from './cards.js';
-import { accountsView,payCard,editAccount } from './cardUI.js';
+import { accountsView,payCard,paymentSource,editAccount } from './cardUI.js';
 import { walletDialog, accountOptions } from './walletUI.js';
 import { remind, reminderDialog, exportCalendar } from './reminders.js';
 import { planning, planAction, resetPlanningScope } from './planning.js';
@@ -118,7 +118,7 @@ async function save(event={}) {
     toastTimer = setTimeout(() => ($('toast').hidden = true), 2600);
   } else $('storage').scrollIntoView();
 }
-function entry(index, planned = null) {
+function entry(index, planned = null, split = null) {
   const r = state.records[index],
     partial = r.type === 'loan' && r.fact !== null && r.fact < r.plan;
   const status =
@@ -156,6 +156,8 @@ function entry(index, planned = null) {
     '">' +
     (r.type === 'income' ? '+' : '−') +
     money(planned ?? r.fact ?? r.plan) +
+    (planned===null&&r.type==='loan'&&r.fact&&split?
+      '<small>('+(split.estimated?'≈ ':'')+money(split.interest)+' на проценты)</small>':'') +
     '</div></button>'
   );
 }
@@ -167,6 +169,12 @@ const calendarClamp = (d) => (d < firstMonth() ? firstMonth() : d > end ? end : 
 function monthDays(f, month) {
   const scope=budget(state);
   const result = [];
+  const paymentSplits=new Map();
+  for(const g of groups(f.cards)){
+    if(!g.rows.some(r=>r.fact&&r.date.startsWith(month)))continue;
+    const split=f.cards?.get(linked(g)?.accountId)??loanLedger(g);
+    for(const [id,value] of split.splits)paymentSplits.set(id,value);
+  }
   const last = monthEnd(month);
   for (let date = month + '-01'; date <= last; date = offset(date, 1)) {
     result.push(
@@ -188,11 +196,19 @@ function monthDays(f, month) {
     const date=movementDate(t);
     if(date.startsWith(month))(result[Number(date.slice(-2))-1].moves??=[]).push(t);
   }
+  for(const d of result){
+    d.paymentSplits=paymentSplits;
+    for(const i of d.items){
+      const r=state.records[i];
+      if(r.type==='loan'&&r.fact&&state.interestOverrides?.[r.id]!=null&&!paymentSplits.has(r.id))
+        paymentSplits.set(r.id,{interest:state.interestOverrides[r.id]});
+    }
+  }
   return result;
 }
 function calendarEntries(day){
   return (day.moves||[]).map(movementLine).join('')+
-    day.items.map(i=>entry(i)).join('')+(day.events||[]).map(savingLine).join('');
+    day.items.map(i=>entry(i,null,day.paymentSplits.get(state.records[i].id))).join('')+(day.events||[]).map(savingLine).join('');
 }
 let previousScope;
 function render() {
@@ -350,16 +366,24 @@ function render() {
     const first = Number(days[0].date.slice(-2));
     for (let i = 1; i < first; i++) grid += '<button disabled class="day past">' + i + '</button>';
     for (const d of days) {
-      const subs=d.items.reduce((sum,i)=>{
+      let subs=0,paid=0,outstanding=d.loan;
+      for(const i of d.items){
         const r=state.records[i];
-        return sum+(subscription(r)?(r.fact??r.plan):0);
-      },0);
+        if(subscription(r))subs+=r.fact??r.plan;
+        if(r.type!=='loan'||!r.fact)continue;
+        paid+=r.fact;
+        if(!r.history)outstanding-=r.fact;
+      }
+      for(const t of d.moves||[]){
+        if(t.kind==='card'&&!t.refund&&t.debit)paid+=(t.out||t.incoming).fact;
+      }
+      outstanding=Math.max(0,outstanding);
       const other=d.expense+d.extra+(d.historyAmount||0)-subs;
       const income=d.income+(d.historyIncome||0);
       const label=[
         dateText(d.date,true),
         income?'поступления '+money(income):'',
-        d.loan?'кредит '+money(d.loan):'',
+        paid?'внесено '+money(paid):'',outstanding?'кредит '+money(outstanding):'',
         subs?'подписки '+money(subs):'',
         other?'расходы '+money(other):'',
         d.moves?'переводов '+d.moves.length:'',
@@ -394,7 +418,8 @@ function render() {
         (income
           ? '<span class="plus">+' + compact(income) + '</span>'
           : '') +
-        (d.loan ? '<span class="loan">−' + compact(d.loan) + '</span>' : '') +
+        (paid?'<span class="loan">✓ −'+compact(paid)+'</span>':'')+
+        (outstanding?'<span class="loan">−'+compact(outstanding)+'</span>':'')+
         (subs?'<span class="subscription" title="Подписки" aria-label="Подписки '+money(subs)+'">−'+compact(subs)+'</span>':'')+
         (other
           ? '<span class="minus">−' + compact(other) + '</span>'
@@ -568,7 +593,7 @@ function edit(id, kind = 'expense', template=null, planOnly=false) {
       field('Из платежа в проценты, ₽',cashField('exactInterest',state.interestOverrides?.[existing.id],false))+'</details>':'')+
     '<div class="pair">'+field('Дата', dateField('day', r.date, earliest<start ? earliest : start)) +
       field('Вид', select('kind', types, r.type)) + '</div>'+ 
-      (state.accounts.some(scope.owned) ? field(kind==='income'||r.type==='income'?'Куда зачислено':'Откуда оплачено',select('walletAccount',accountOptions(),r.accountId || '')) : '') +
+      (state.accounts.some(scope.owned) ? field(kind==='income'||r.type==='income'?'Куда зачислено':'Откуда оплачено',select('walletAccount',accountOptions(),r.accountId || (r.type==='loan'&&!r.fact?paymentSource(r.owner):''))) : '') +
       whoField(r) +
       field(
         'Название',
@@ -606,6 +631,8 @@ function edit(id, kind = 'expense', template=null, planOnly=false) {
       (!existing?'<div id="quickCats"></div>':'')+
       rememberBox +
       '<details '+(r.comment?'open':'')+'><summary>Комментарий</summary><textarea aria-label="Комментарий" name="comment" maxlength="800" rows="2">'+escapeText(r.comment||'')+'</textarea></details>' +
+      (existing&&r.type==='loan'&&r.plan&&!r.fact&&r.date>today()
+        ? '<button type="button" class="wide" id="payToday">Внести сегодня · '+money(r.plan)+'</button>':'')+
       (existing && r.plan && r.date <= today() && (r.fact ?? 0) < r.plan
         ? '<button type="button" class="wide" id="samePlan">Подставить сумму плана</button>'
         : '') +
@@ -796,20 +823,16 @@ function edit(id, kind = 'expense', template=null, planOnly=false) {
     planned(planOnly||r.date>today());
     $('amountMode').after(quick);
     if(kind==='expense'){
-      fields.fact.type='text';
-      fields.fact.pattern='[0-9]+([.,][0-9]{1,2})?';
       fields.fact.maxLength=110;
       fields.fact.placeholder='350 или 350 кофе';
       fields.fact.addEventListener('input',()=>{
-        const match=fields.fact.value.match(/^(\d+(?:[.,]\d{1,2})?)\s+(.+)$/);
-        if(match&&!fields.title.value&&Number(match[1].replace(',','.'))<=1e9){
+        const match=fields.fact.value.match(/^([\d\s]+(?:[.,]\d{1,2})?)\s+([^\d\s].*)$/);
+        if(match&&!fields.title.value&&cents(match[1])<=1e11){
           fields.fact.value=match[1].replace(',','.');
           fields.title.value=match[2].trim().slice(0,80);
           fields.title.focus();
           fields.title.setSelectionRange(fields.title.value.length,fields.title.value.length);
         }
-        fields.fact.value=fields.fact.value.replace(',','.');
-        fields.fact.setCustomValidity(Number(fields.fact.value)>1e9?'Проверьте сумму':'');
       });
     }
     fields.title.placeholder='Необязательно, можно выбрать категорию';
@@ -831,10 +854,16 @@ function edit(id, kind = 'expense', template=null, planOnly=false) {
     if([fields.kind,fields.category,fields.title].includes(event.target))suggest();
     preview();
   };
+  if ($('payToday')) $('payToday').onclick=()=>{
+    fields.day.value=today();
+    fields.fact.value=fields.plan.value;
+    fields.fact.dispatchEvent(new Event('input',{bubbles:true}));
+    fields.fact.focus();
+  };
   if ($('samePlan'))
     $('samePlan').onclick = () => {
       form.elements.fact.value = form.elements.plan.value;
-      preview();
+      fields.fact.dispatchEvent(new Event('input',{bubbles:true}));
     };
   preview();
 }

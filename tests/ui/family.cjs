@@ -23,8 +23,8 @@ require('./harness.cjs')(async ({assert,fs,path,dir,p,errors,$,field,select,go,c
     assert.ok((await snap()).limit>0);
     await shot('before');
     await $('.cardBill button').click();
-    assert.equal(await $('form [name=payment]').inputValue(),'9000');
-    assert.equal(await $('form [name=fee]').inputValue(),'3000');
+    assert.equal(await $('form [name=payment]').inputValue(),'9\u00a0000');
+    assert.equal(await $('form [name=fee]').inputValue(),'3\u00a0000');
     await shot('payment');await submit();
     const after=await result();console.log(after);
     assert.deepEqual(after.slice(0,8),[900000,11400000,600000,0,0,900000,11400000,1]);

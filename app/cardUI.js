@@ -1,6 +1,6 @@
 import {budget} from './budget.js';
 import { $,state,people,person,today,money,accountTitle,escapeText as esc,sourceKey,setOwner,offset,dateText } from './core.js';
-import { field,cashField,form,select,cents,dateField } from './controls.js';
+import { field,setCash,cashField,form,select,cents,dateField } from './controls.js';
 import { byAccount,linked,cardActivity,cardBreakdown } from './cards.js';
 import { createAccount } from './accounts.js';
 import { balances,stamp } from './wallet.js';
@@ -43,6 +43,7 @@ export function editAccount(i,openForm,after) {
   const g=current && gs.find(x=>linked(x)===current);
   const breakdown=current?cardBreakdown(current):null;
   const existingDue=current && nextDue(current);
+  const percent=current?.minimum?.percent;
   const dueValue=existingDue?existingDue.plan-(existingDue.fact||0):null;
   openForm(a?'Настройки счёта':'Новый счёт',
     field('Название','<input name="alias" maxlength="60" placeholder="Например, Основной" value="'+esc(a?.alias||'')+'">')+
@@ -62,8 +63,9 @@ export function editAccount(i,openForm,after) {
     field('Проценты в долге, ₽',cashField('charged',breakdown?.interest||0,false))+'</div>'+
     '<div class="summary" id="cardHint"></div>'+ 
     '<div id="cardDue"><div class="pair">'+
-      field('Минимальный платёж, ₽',cashField('minimum',dueValue,false))+
-      field('Внести до',dateField('due',existingDue?.date||offset(today(),20),existingDue?.date<today()?existingDue.date:today()))+'</div>'+
+      field('Минимум, % от долга','<input type="number" step="0.01" min="0.01" max="100" name="minPercent" placeholder="Например, 5" value="'+(percent??'')+'">')+
+      field('Или фиксированно, ₽',cashField('minimum',percent?null:dueValue,false))+'</div>'+
+      field('Внести до',dateField('due',existingDue?.date||offset(today(),20),existingDue?.date<today()?existingDue.date:today()))+
     '<label class="remember"><input name="repeatMin" type="checkbox" '+(current?.minimum?.repeat===false?'':'checked')+'>Повторять минимум каждый месяц</label>'+
     '<small>Будущие суммы ориентировочные. Обновляйте минимум по выписке.</small></div>'+
     '<details id="graceFields" '+(current?.grace?'open':'')+'><summary>Льготный период · по желанию</summary>'+
@@ -84,7 +86,8 @@ export function editAccount(i,openForm,after) {
         const loan=current?g:gs[v.link];
         const name=current&&!g?.meta?.first ? alias||accountTitle({...account,alias}) : current?.name||loan?.name||alias||accountTitle(account);
         const owner=v.owner;
-        const minimum=cents(v.minimum||0);
+        const pct=Number(v.minPercent);
+        const minimum=pct?Math.round(cents(v.cardDebt)*pct/100):cents(v.minimum||0);
         if(!current && state.cards.some(x=>{
           const other=state.accounts.find(acc=>acc.id===x.accountId);
           return other&&x.owner===owner&&other.mask.slice(-4)===account.mask.slice(-4);
@@ -111,8 +114,8 @@ export function editAccount(i,openForm,after) {
           state.contracts=(state.contracts||[]).filter(x=>x.owner!==loan.owner||x.name!==loan.name);
           state.balances=state.balances.filter(x=>x.owner!==loan.owner||x.name!==loan.name);
         }
-        c.minimum=minimum?{id:crypto.randomUUID(),date:v.due,amount:minimum,repeat:!!v.repeatMin}:null;
-        if(current?.minimum && minimum===dueValue && existingDue?.date===v.due && current.minimum.repeat===!!v.repeatMin)c.minimum=current.minimum;
+        c.minimum=minimum||pct?{...(pct?{percent:pct}:{}),id:crypto.randomUUID(),date:v.due,amount:minimum,repeat:!!v.repeatMin}:null;
+        if(current?.minimum && (pct?percent===pct:!percent&&minimum===dueValue) && existingDue?.date===v.due && current.minimum.repeat===!!v.repeatMin)c.minimum=current.minimum;
         c.planGrace=!!v.planGrace;
         const {flow,events:snapshot}=cardActivity(c);
         c.baseline=flow;
@@ -145,15 +148,18 @@ export function editAccount(i,openForm,after) {
     if(!a)form.querySelector('[type=submit]').textContent=show?'Добавить карту':'Добавить счёт';
     const loan=current?g:gs[e.link.value];
     if(ev?.target===e.link && !current){
-      e.cardDebt.value=loan?(debt(loan).amount??0)/100:0;
+      setCash(e.cardDebt,loan?debt(loan).amount??0:0);
       e.apr.value=loan?.meta?.rate||0;
       if(loan)e.owner.value=loan.owner;
       const next=loan?.rows.find(r=>r.plan>(r.fact||0));
-      e.minimum.value=next?(next.plan-(next.fact||0))/100:'';
+      setCash(e.minimum,next?next.plan-(next.fact||0):null);
       if(next)e.due.value=next.date<today()?today():next.date;
     }
     for(const input of $('cardFields').querySelectorAll('input,select'))input.disabled=!show;
-    const min=cents(e.minimum.value||0);
+    if(ev?.target===e.minimum&&e.minimum.value)e.minPercent.value='';
+    if(ev?.target===e.minPercent&&e.minPercent.value)setCash(e.minimum,null);
+    if(ev?.target===e.link)e.minPercent.value='';
+    const min=e.minPercent.value?Math.round(cents(e.cardDebt.value)*Number(e.minPercent.value)/100):cents(e.minimum.value||0);
     const fee=Math.min(min,cents(e.charged.value||0));
     const extra=e.planGrace.checked?Math.max(0,cents(e.graceAmount.value||0)-(e.graceDate.value>=e.due.value?min:0)):0;
     $('minPreview').textContent=min||extra?'На ближайший платёж из своих денег '+money(min)+' · проценты '+money(fee)+' · вернётся в лимит '+money(min-fee)+(extra?' · дополнительно для льготы '+money(extra):''):'Без суммы минимума платёж не попадёт в бюджет.';
@@ -162,6 +168,12 @@ export function editAccount(i,openForm,after) {
   }
   form.oninput=refresh;
   refresh();
+}
+export function paymentSource(owner,cash=balances(state,today())){
+  const scope=budget(state);
+  const own=state.accounts.filter(a=>scope.owned(a)&&a.owner===owner&&!byAccount(a.id));
+  return own.find(a=>a.id===state.preferredAccount)?.id||
+    own.sort((a,b)=>cash.get(b.id)-cash.get(a.id))[0]?.id||'';
 }
 export function payCard(index,openForm){
   const c=byAccount(state.accounts[index].id);
@@ -173,7 +185,7 @@ export function payCard(index,openForm){
   const rest=pending?pending.plan-(pending.fact||0):0;
   openForm('Платёж по кредитке',
     '<p>'+esc(c.name)+' · долг '+money(owing)+'</p>'+
-    field('Откуда списать',select('from',sources,Object.keys(sources).sort((a,b)=>cash.get(b)-cash.get(a))[0]))+
+    field('Откуда списать',select('from',sources,paymentSource(c.owner,cash)))+
     '<div class="pair">'+field('Внести, ₽',cashField('payment',rest?Math.min(rest,owing):null))+
     field('Из них проценты, ₽',cashField('fee',Math.min(rest,parts.interest),false))+'</div>'+
     '<small>Укажите проценты по выписке. Только остаток платежа вернётся в лимит.</small>'+
@@ -190,7 +202,7 @@ export function payCard(index,openForm){
         const part=Math.min(rest,amount);
         pending.plan-=part;
         state.cardMatches??={};
-        state.cardMatches[id]={due:pending.id,part};
+        state.cardMatches[id]={due:pending.id,part,...(c.minimum?.percent?{target:rest}:{})};
       }
       state.records.push({id,date:today(),type:'loan',name:c.name,owner:c.owner,ownerOverride:true,accountId:v.from||null,plan:0,fact:amount,category:'Кредиты'});
     },'Записать погашение');
@@ -199,7 +211,7 @@ export function payCard(index,openForm){
     if(ev?.target===form.elements.fee)changedFee=true;
     const n=cents(form.elements.payment.value);
     const source=cash.get(form.elements.from.value);
-    if(!changedFee)form.elements.fee.value=Math.min(n,parts.interest)/100;
+    if(!changedFee)setCash(form.elements.fee,Math.min(n,parts.interest));
     const interest=cents(form.elements.fee.value||0);
     const after=owing-n+Math.max(0,interest-parts.interest);
     $('afterCard').innerHTML=interest>n||after<0?'Проверьте сумму и проценты':

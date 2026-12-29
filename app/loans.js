@@ -14,7 +14,7 @@ import {
   validDate,
   end,
 } from './core.js';
-import { form, modal, field, cashField, cents, dateField, whoField } from './controls.js';
+import { form, modal, field, setCash,cashField, cents, dateField, whoField } from './controls.js';
 import { monthlyDate, termFromDates, installment, suggestedTerm, makeSchedule, outstanding } from './schedule.js';
 
 import {loanLedger} from './interest.js';
@@ -85,7 +85,7 @@ export function loanPage(f) {
         if(credit){
           const id=state.accounts.findIndex(a=>a.id===credit.accountId);
           return '<section class="vault bankLoan"><button class="contract" data-action="cardSettings" data-id="'+i+'">'+
-            '<div class="row"><h2>'+esc(name)+'</h2><span class="chev">›</span></div><small>Кредитная карта · '+esc(person({owner}))+' · '+credit.rate+'% годовых</small>'+
+            '<div class="row"><h2>'+esc(name)+'</h2><span class="chev">›</span></div><small>Кредитная карта · '+esc(person({owner}))+' · '+credit.rate+'% годовых'+(credit.minimum?.percent?' · минимум '+credit.minimum.percent+'% от долга':'')+'</small>'+
             '<div class="row summary"><div><small>Доступно по карте</small><strong>'+money(parts.available)+'</strong></div><div><small>Долг</small><b>'+money(parts.total)+'</b></div></div>'+
             '<div class="row"><b>'+(next?(next.estimate?'Прогноз минимума':'Минимальный платёж'):'Указать платёж')+'</b><b>'+(next?money(next.plan-(next.fact||0)):'›')+'</b></div>'+
             '<small>'+(next?'До '+dateText(next.date,true)+' · ':'')+'Начисленные проценты '+money(parts.interest)+'</small>'+
@@ -268,7 +268,7 @@ export function loanEditor(id, openForm) {
   }
   function show(list, auto) {
     if(!fixedPending){
-      el('fixed').value=list.length?list[0].plan/100:'';
+      setCash(el('fixed'),list[0]?.plan);
       $('fixedHint').textContent='';
     }
     calculated = auto;
@@ -331,7 +331,7 @@ export function loanEditor(id, openForm) {
   if (g)
     $('original').onclick = () => {
       if (changed && !confirm('Сбросить ручные изменения графика?')) return;
-      el('principal').value = base === null ? '' : base / 100;
+      setCash(el('principal'),base);
       el('rate').value = rate;
       el('term').value = term;
       el('first').value = first;

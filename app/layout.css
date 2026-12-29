@@ -89,19 +89,19 @@ textarea:focus {
 }
 header {
   position:fixed; inset:0 auto 0 0; width:var(--rail); overflow:auto;
-  background:var(--surface); border-right:1px solid var(--line); padding:16px 14px;
+  background:var(--surface); border-right:1px solid var(--line); padding:16px;
   display:flex; flex-direction:column; gap:16px; z-index:2;
 }
 .brand {display:flex;align-items:center;gap:11px;padding:0 10px;font-size:22px;font-weight:700;letter-spacing:-.7px}
 .logo {width:36px;height:36px}
-header nav {flex-direction:column;align-items:stretch;gap:5px}
+header nav {flex-direction:column;align-items:stretch;gap:8px}
 .manage {padding-top:18px;border-top:1px solid var(--line)}
 header button,.tools button {display:inline-flex;align-items:center;justify-content:center;gap:9px;white-space:nowrap}
-header button {justify-content:start;gap:13px;border:0;min-height:44px;background:transparent;color:var(--muted)}
+header button {justify-content:start;gap:16px;border:0;min-height:44px;background:transparent;color:var(--muted)}
 header button.on {background:var(--tint);color:var(--accent)}
 header svg,.tools svg {flex:none}
 #themeTab {margin-top:auto}
-.tools {padding:20px 0;margin-bottom:20px;border-bottom:1px solid var(--line);flex-wrap:wrap;gap:12px}
+.tools {padding:16px 0;margin-bottom:16px;border-bottom:1px solid var(--line);flex-wrap:wrap;gap:16px}
 #clock,.actions,.scopeSwitch {display:flex;align-items:center;gap:10px}
 #clock {flex-wrap:wrap}
 #clock button[hidden] {display:none}

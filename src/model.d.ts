@@ -11,10 +11,10 @@ export interface Deposit extends DepositTerms,Owned {
 }
 export interface Goal extends Owned {date:string;target:number;saved:number;protect?:boolean}
 export interface Check extends Owned {id:string;at:string;delta:number}
-export interface Transfer {id:string;from:string;to:string;out?:Entry;incoming?:Entry;credit:boolean;manualId?:string;dueId?:string;applied?:number;kind:string;loanId?:string;settlement?:boolean}
+export interface Transfer {id:string;from:string;to:string;out?:Entry;incoming?:Entry;credit:boolean;manualId?:string;dueTarget?:number;dueId?:string;applied?:number;kind:string;loanId?:string;settlement?:boolean}
 export interface Card extends Owned {
  name:string;accountId:string;interest?:number;interestSnapshot?:Record<string,number>;amount:number;baseline:number;rate:number;date:string;limit:number;
- grace?:{due:string;amount:number;paid:number};planGrace?:boolean;minimum?:{date:string;amount:number;id:string;repeat:boolean}
+ grace?:{due:string;amount:number;paid:number};planGrace?:boolean;minimum?:{percent?:number;date:string;amount:number;id:string;repeat:boolean}
 }
 export interface Salary {from:string;account?:string;day:number;second:number;total:number;first:number;skip:string[]}
 export interface Settings {
@@ -27,7 +27,7 @@ export interface Ledger extends Settings {
  monthlyGroups?:Record<string,Group>;
  openingTime:string;opening:number;second?:number;accounts:Account[];records:Entry[];deposits:Deposit[];goals:Goal[];cards:Card[];
  transfers:Transfer[];walletChecks:Check[];familyEnabled:boolean;otherBudget?:Settings;interestOverrides?:Record<string,number>;
- cardMatches?:Record<string,{due:string;part:number}>;balances:Array<Owned & {name:string;amount:number;date?:string;paid?:Record<string,number>}>;
+ cardMatches?:Record<string,{due:string;part:number;target?:number}>;balances:Array<Owned & {name:string;amount:number;date?:string;paid?:Record<string,number>}>;
  me?:string;partner?:string;members?:Record<string,string>;sharedName?:string;salary?:Salary;partnerSalary?:Salary
 }
 export interface Projection {

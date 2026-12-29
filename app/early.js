@@ -64,7 +64,7 @@ export function advice(f,debts){
     if(c){
       const parts=f.cards?.get(c.accountId);
       const due=g.rows.find(r=>r.plan>(r.fact||0));
-      if(!f.free||!parts||parts.grace||!c.minimum?.repeat||!c.rate||!due||due.date>monthlyDate(now,1)||
+      if(!f.free||!parts||parts.grace||c.minimum?.percent||!c.minimum?.repeat||!c.rate||!due||due.date>monthlyDate(now,1)||
         due.plan!==c.minimum.amount||due.fact)continue;
       const amount=Math.min(f.free,parts.total);
       const cost=balance=>simulate([{amount:balance,rate:c.rate,payment:due.plan}],0,'base')?.interest;

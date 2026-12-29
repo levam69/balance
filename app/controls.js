@@ -1,10 +1,10 @@
 import { $, escapeText, start, end, people, ownerOf } from './core.js';
 const field = (label, control) => '<label>' + label + control + '</label>';
 const cashField = (name, amount, required = true) =>
-  '<input type="number" step="0.01" min="0" max="1000000000" inputmode="decimal" name="' +
+  '<input type="text" class="cashInput" min="0" max="1000000000" inputmode="decimal" name="' +
   name +
   '" value="' +
-  (amount == null ? '' : amount / 100) +
+  (amount == null ? '' : groupMoney(String(amount / 100))) +
   '" ' +
   (required ? 'required' : '') +
   '>';
@@ -50,9 +50,62 @@ const select = (name, options, current) =>
     .join('') +
   '</select>';
 const whoField = (r) => field('Для кого', select('owner', people(), ownerOf(r)));
-const cents = (v) => Math.round(Number(v) * 100);
+function rawMoney(value) {
+  return String(value??'').replace(/\s/g,'').replace(',','.');
+}
+function groupMoney(value) {
+  const [whole,fraction]=value.split('.');
+  return whole.replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0')+(fraction==null?'':','+fraction);
+}
+const cents = (v) => Math.round(Number(rawMoney(v)) * 100);
+export function setCash(el,amount) {
+  el.value=amount==null?'':String(amount/100);
+  formatCash(el);
+}
+function formatCash(el) {
+  const raw=rawMoney(el.value);
+  const valid=/^-?\d+(?:\.\d{0,2})?$/.test(raw);
+  el.setCustomValidity(!el.value||valid&&Number(raw)>=Number(el.min)&&Number(raw)<=Number(el.max)
+    ?'':'Проверьте сумму и укажите не больше двух знаков после запятой.');
+  if(!valid||raw.length>16)return;
+  const before=rawMoney(el.value.slice(0,el.selectionStart)).length;
+  const formatted=groupMoney(raw);
+  if(el.value===formatted)return;
+  el.value=formatted;
+  let pos=0;
+  while(pos<formatted.length&&rawMoney(formatted.slice(0,pos)).length<before)pos++;
+  el.setSelectionRange(pos,pos);
+}
+
 const form = $('form'),
   modal = $('modal');
+if(form?.addEventListener){
+  form.addEventListener('input',({target})=>{
+    if(target.classList.contains('cashInput'))formatCash(target);
+  });
+  form.addEventListener('formdata',({formData})=>{
+    for(const input of form.querySelectorAll('.cashInput:enabled')){
+      if(formData.has(input.name))formData.set(input.name,rawMoney(input.value));
+    }
+  });
+  form.addEventListener('beforeinput',e=>{
+    const el=e.target;
+    if(!el.classList.contains('cashInput')||el.selectionStart!==el.selectionEnd)return;
+    const pos=el.selectionStart;
+    if(e.inputType==='deleteContentBackward'&&el.value[pos-1]==='\u00a0')el.setSelectionRange(pos-1,pos-1);
+    if(e.inputType==='deleteContentForward'&&el.value[pos]==='\u00a0')el.setSelectionRange(pos+1,pos+1);
+  });
+  form.addEventListener('keydown',e=>{
+    const el=e.target;
+    if(!el.classList.contains('cashInput')||!['ArrowUp','ArrowDown'].includes(e.key))return;
+    e.preventDefault();
+    const n=cents(el.value);
+    if(!Number.isFinite(n))return;
+    const step=e.altKey?1:e.shiftKey?10000:100;
+    el.value=Math.max(Number(el.min),Math.min(Number(el.max),(n+(e.key==='ArrowUp'?step:-step))/100));
+    el.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+}
 function card(title, value, sub, bad = false) {
   return (
     '<div class="card"><small>' +

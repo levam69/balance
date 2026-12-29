@@ -1,6 +1,6 @@
 import {switchBudget} from './budget.js';
 import { state, $, today, escapeText as esc, money, dateText, offset, end } from './core.js';
-import {form,field,select,cents,cashField,dateField} from './controls.js';
+import {form,field,select,cents,setCash,cashField,dateField} from './controls.js';
 import {accountOptions} from './walletUI.js';
 import {generateSalary,generated} from './payroll.js';
 
@@ -77,7 +77,7 @@ export function profile(openForm) {
     $('familyOptions').hidden=!family;
     for(const input of $('familyOptions').querySelectorAll('input,select'))input.disabled=!family;
     e.splitShare.parentElement.hidden=e.splitShare.disabled=!family||e.splitMode.value!=='custom';
-    $('secondPay').hidden=!family||!Number(e.partnerNet.value);
+    $('secondPay').hidden=!family||!cents(e.partnerNet.value);
     for(const input of $('secondPay').querySelectorAll('input,select'))input.disabled=$('secondPay').hidden;
     const total=cents(e.partnerNet.value),part=cents(e.partnerFirst.value);
     const split=!!e.partnerFirst.value&&part<total;
@@ -103,7 +103,7 @@ export function profile(openForm) {
       input.disabled=off||(!twice && ['first','second'].includes(input.name));
     if(off) return !problem;
     if(twice && (event?.target===e.net || !e.first.value && event?.target===e.count))
-      e.first.value=Math.round(cents(e.net.value)*share)/100;
+      setCash(e.first,Math.round(cents(e.net.value)*share));
     const q=salary(), box=$('payPreview');
     if(!e.net.validity.valid||$('payFields').querySelector(':invalid')){
       box.textContent='Проверьте сумму и дату выплаты.';

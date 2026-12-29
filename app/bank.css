@@ -1,13 +1,13 @@
 .bankHome #daily,.bankHome #metrics{display:none!important}
-#todayView{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
-#todayView .pane{border-radius:18px;padding:20px;background:var(--surface);border:1px solid var(--line)}
+#todayView{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#todayView .pane{border-radius:18px;padding:24px;background:var(--surface);border:1px solid var(--line)}
 #todayView .subtle{padding:7px 4px;color:var(--accent)}
 #todayView .shortcuts{grid-template-columns:repeat(4,1fr)}
 
 .moneyTile{
   background:linear-gradient(112deg,#0d2b40 10%,#104050 72%,#125350);
   isolation:isolate;position:relative;overflow:hidden;
-  color:white;border-radius:20px;display:flex;flex-direction:column;justify-content:space-between;padding:18px 22px;gap:14px;min-width:0;
+  color:white;border-radius:20px;display:flex;flex-direction:column;justify-content:space-between;padding:24px;gap:16px;min-width:0;
 }
 .moneyTile::before{
   content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
@@ -81,7 +81,7 @@
   #todayView .shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:560px){
-  #todayView .pane,.moneyTile{padding:14px}
+  #todayView .pane,.moneyTile{padding:16px}
   #todayView .bankRow{gap:7px;font-size:13px}
   #todayView .bankRow small{font-size:11px}
   .cashBudget{font-size:12px!important}
@@ -95,9 +95,9 @@
 .salaryNudge span{font-size:13px;font-weight:400;color:var(--fg)}
 .bankLoan .summary small,.bankLoan .summary b{display:block}
 #form .bankRow{margin:0}
-#form #cardFields{gap:12px}
+#form #cardFields{gap:16px}
 #form #cardFields:not([hidden]){display:grid}
-#form #cardFields label{margin-bottom:0}
+#form #cardFields label{margin:0}
 #quickCats{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 #quickCats:empty{display:none}
 #quickCats button{font-size:13px;border-radius:20px;padding:7px 10px}

@@ -7,10 +7,18 @@ require('./harness.cjs')(async({assert,p,$,ready,go,field,submit,size,fits,snap,
     assert.equal((await snap()).actual,14000000);
   };
   await ready();await size(375);
-  await go('balance');await field('loose','150000');await submit();
+  await go('accounts');await go('addAccount');await field('source','Банк');await field('mask','1234');
+  await $('form button[type=submit]').click();await field('acct0','150000');await submit();
+  const cash=(await snap()).accounts[0].id;
   await $('#debtsTab').click();await go('contract');await field('creditName','Рассрочка');
-  await field('principal',120000);await field('rate',0);await field('term',12);await fits('loan');await submit();
-  await $('.payments [data-action=edit]').first().click();await field('fact',10000);await submit();
+  await field('principal',120000);await field('rate',0);await field('term',12);
+  await field('first',await p.evaluate(async()=>{const {today,offset}=await import('./core.js');return offset(today(),5)}));await fits('loan');await submit();
+  await $('.payments [data-action=edit]').first().click();assert.equal(await $('[name=walletAccount]').inputValue(),cash);
+  await $('#payToday').click();await submit();
+  assert.equal(await p.evaluate(async id=>{
+    const {state,today}=await import('./core.js'),{balances}=await import('./wallet.js');
+    return balances(state,today()).get(id);
+  },cash),14000000);
   await amount(110000);await edit();await field('creditName','Ремонт');await submit();await amount(110000);
   await p.reload();await ready();await $('#debtsTab').click();await edit();await submit();await amount(110000);
   await edit();await field('rate',12);await submit();await amount(110000,/Оценка/);

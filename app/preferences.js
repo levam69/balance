@@ -125,9 +125,9 @@ export function preferences(openForm, typical, until=through(), initial='budget'
     const auto=e.limitMode.value==='auto';
     e.limit.disabled = e.limit.parentElement.hidden = auto;
     $('limitNote').hidden=auto;
-    $('limitNote').textContent=Number(e.limit.value)===0?'При нулевом пределе тратить нельзя. Выберите автоматический режим, чтобы снять ограничение.':
+    $('limitNote').textContent=cents(e.limit.value)===0?'При нулевом пределе тратить нельзя. Выберите автоматический режим, чтобы снять ограничение.':
       e.limitMode.value==='pay'?'До подтверждения зарплаты или аванса.':'Лимит не превысит эту сумму даже после пополнения.';
-    e.habit.parentElement.hidden=Number(e.usual.value)>0;
+    e.habit.parentElement.hidden=cents(e.usual.value)>0;
     $('habitNote').hidden=e.habit.parentElement.hidden||e.habit.value==='off';
   }
   e.limit.oninput=e.usual.oninput=e.habit.onchange=mode;

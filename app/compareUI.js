@@ -2,7 +2,7 @@ import {budget} from './budget.js';
 import { $, state, person, dateText, money } from './core.js';
 import { debt } from './creditTools.js';
 import { groups } from './loans.js';
-import { field, select, form, cashField, cents } from './controls.js';
+import { field, select, form, setCash,cashField, cents } from './controls.js';
 import { comparePayments } from './comparison.js';
 
 export function compareDialog(f, openForm) {
@@ -25,7 +25,7 @@ export function compareDialog(f, openForm) {
   function refresh() {
     const g = loans[e.which.value];
     const d = g && debt(g);
-    e.principal.value = g ? (d.amount == null ? '' : d.amount/100) : 100000;
+    setCash(e.principal,g?d.amount:10000000);
     e.apr.value = g ? g.meta?.rate ?? '' : 25;
     e.months.value = g ? Math.max(1,(g.meta?.term || g.rows.length) - g.rows.filter(r=>r.plan && r.fact >= r.plan).length) : 12;
     $('compareBasis').textContent = (d ? d.label : 'Пример с условными ставками') + '. Расчёт не меняет календарь.';
