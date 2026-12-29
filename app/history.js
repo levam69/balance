@@ -52,6 +52,7 @@ export function activityDialog(openForm,filter,save){
     '<input type="search" id="searchActivity" aria-label="Найти операцию" placeholder="Поиск по операциям…" title="Название, комментарий, категория или счёт">'+
     '<div class="historyPair">'+field('Тип',select('flowType',kinds,filter||'').replace('<select','<select id="flowType"'))+
     field('Месяц','<input type="month" id="flowMonth" value="'+(filter?today().slice(0,7):'')+'">')+'</div>'+
+    ($('undoTab').disabled?'':'<button type="button" data-action="undoLast">Отменить последнее изменение</button>')+
     '<details id="flowMore"><summary>Фильтры <span id="flowFilterCount"></span></summary>'+
     '<div class="historyPair">'+input('flowFrom','С даты','date')+input('flowUntil','По дату','date')+
     field('Категория',select('flowCategory',Object.fromEntries([['','Все категории'],...categories.map(c=>[c,c])]),''))+

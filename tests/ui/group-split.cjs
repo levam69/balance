@@ -32,7 +32,18 @@ require('./harness.cjs')(async({assert,p,$,ready,go,field,select,submit,size,fit
   assert.equal(await $('#body .movement').count(),2);
   assert.match(await $('#body .movement').first().innerText(),/Ручной перевод · учтён во взаиморасчётах/);
   await size(1280);await go('calendar');await go('now');
+  await p.evaluate(async()=>{
+    const {state,today,offset}=await import('./core.js');
+    for(const [owner,days] of [['me',1],['member1',2]])state.records.push({
+      type:'income',owner,name:'Зарплата '+owner,date:offset(today(),days),plan:100000,fact:null,id:'salary-'+owner
+    });
+  });
   await $('#personTab').click();await select('viewer','member1');await go('openMember');await ready();await p.emulateMedia({reducedMotion:'reduce'});
+  assert.match(await $('#memberView .moneyTile').innerText(),/Зарплата member1/);
+  await p.evaluate(async()=>{
+    const {state}=await import('./core.js');
+    state.records=state.records.filter(r=>!r.id.startsWith('salary-'));
+  });
   for(const width of [320,1280]){
     await size(width);await fits('member');
     const spacing=await p.evaluate(()=>Array.from(document.querySelectorAll('.memberGrid,.memberGrid>section,.memberGrid .row')).flatMap(el=>{

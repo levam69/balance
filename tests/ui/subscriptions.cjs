@@ -37,7 +37,7 @@ require('./harness.cjs')(async({assert,p,errors,$,field,go,close,shot,size,fits,
   await match.selectOption(await match.locator('option[value^=row]').first().getAttribute('value'));
   await $('#applyImport').click();await ready();
   assert.equal((await snap()).actual,1926000);
-  await go('home');
+  await go('home');await go('calendar');
   const active=$('#body [aria-current=date]');
   assert.match(await active.getAttribute('aria-label'),/подписки 390 ₽/);
   assert.equal(await active.locator('.subscription').count(),1);

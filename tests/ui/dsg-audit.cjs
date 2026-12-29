@@ -1,7 +1,7 @@
 require('./harness.cjs')(async({assert,p,$,ready,go,size,fits,shot,errors,close})=>{
   await ready();await p.emulateMedia({reducedMotion:'reduce'});await size(1320,900);
   await go('backup');await fits('backup');await size(320,800);await fits('backup narrow');await close();await size(1320,900);
-  await $('#settingsTab').click();await $('[data-pref=view]').click();
+  await go('settings');await $('[data-pref=view]').click();
   await $('details:has([name=slot]) summary').click();await go('demo');await ready();
   const issues=[];
   let views=0;
@@ -20,7 +20,7 @@ require('./harness.cjs')(async({assert,p,$,ready,go,size,fits,shot,errors,close}
     views++;
   };
   for(const mode of ['light','dark']){
-    if(await p.evaluate(()=>document.documentElement.dataset.theme)!==mode)await $('#themeTab').click();
+    if(await p.evaluate(()=>document.documentElement.dataset.theme)!==mode)await go('theme');
     await ready();
     for(const width of [1280,320]){
       await size(width,848);
@@ -33,7 +33,7 @@ require('./harness.cjs')(async({assert,p,$,ready,go,size,fits,shot,errors,close}
         if(section==='plans')await $('[data-action=planTab][data-id=budget]').click();
         await inspect(mode+width+section);
         for(const action of actions){
-          if(!await $('[data-action='+action+']:visible').count())continue;
+          if(!['add','deposit'].includes(action)&&!await $('[data-action='+action+']:visible,#rail [data-action='+action+']').count())continue;
           await go(action);
           if(!await $('dialog[open]').count())continue;
           await inspect(mode+width+action);

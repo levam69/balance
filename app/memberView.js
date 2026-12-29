@@ -1,3 +1,4 @@
+import {cashTile} from './today.js';
 import {portfolio} from './portfolio.js';
 import {$,state,people,accountTitle,today,money,escapeText as esc,categoryOf,dateText} from './core.js';
 import {budget} from './budget.js';
@@ -39,11 +40,9 @@ export function drawMember(viewer,f){
   }).join('');
   const loose=accounts.get('');
   $('memberView').innerHTML='<div class="row intro"><h1>'+esc(people()[viewer])+'</h1><button data-action="memberSettings">Настроить бюджет</button></div>'+
-    '<p>Расходы и пополнения по умолчанию относятся к этому участнику. Остальные разделы открывают семейный бюджет.</p>'+
+    '<p>Бюджет участника · при переходе в другие разделы откроется семейный бюджет.</p>'+
     '<div class="memberGrid">'+
-    '<section class="moneyTile"><span>Собственные деньги</span><h2>'+money(f.actual)+'</h2>'+
-    row('Дневной лимит',f.limit)+(f.health.difference?'<b>Сверьте остатки на счетах</b>':row('Ещё сегодня',f.remaining))+row('Резерв и накопления',f.reserve)+
-    (f.firstShort?'<p>Не хватит до резерва '+dateText(f.firstShort,true)+'</p>':'')+'</section>'+
+    cashTile(f,viewer)+
     tile('За этот месяц',row('Поступления',income)+row('Покупки',spent)+row('Взносы',loans))+
     tile('Счета',wallets+row('Без счёта',loose)+row('На вкладах',f.locked)+row('Имущество',portfolio(state,viewer).total))+
     tile('Покупки по категориям',[...categories].sort((a,b)=>b[1]-a[1]).map(([k,n])=>row(k,n)).join('')||'<p>За месяц покупок пока нет.</p>')+

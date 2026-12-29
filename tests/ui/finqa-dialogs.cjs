@@ -7,7 +7,7 @@ require('./harness.cjs')(async({assert,p,$,ready,go,field,submit,size,fits,snap,
     await shot(label);
   };
   await go('balance');await field('loose','150000');await submit();
-  await $('#debtsTab').click();await review('empty');await go('contract');await field('creditName','Автокредит'.repeat(8));
+  await go('debts');await review('empty');await go('contract');await field('creditName','Автокредит'.repeat(8));
   await field('principal',90000);await field('rate',35);await field('term',24);await review('loan');
   await $('#loanSchedule summary').click();await review('rows');
   await $('#fixedPlan summary').click();await field('fixed',6000);await $('form [type=submit]').click();

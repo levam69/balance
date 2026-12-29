@@ -58,16 +58,32 @@ import {drawOnboarding,setupAction} from './onboarding.js';
 import {defaultWallet,recentExpenses,purchaseDialog} from './purchase.js';
 import {cycleDialog,incomeDialog,delayDialog} from './cycle.js';
 import {weekSnapshot} from './week.js';
-import { capital, drawToday, netDialog } from './today.js';
+import { capital, drawToday, netDialog, nearestBills } from './today.js';
 import { splitDialog, rulesDialog, contribute } from './household.js';
 import { compareDialog } from './compareUI.js';
 import { categoryRule, rememberBox, learn } from './rules.js';
 import {drawMember,memberSettings} from './memberView.js';
+const more=$('moreTab'),rail=$('rail');
+function menu(on){
+  rail.classList.toggle('expanded',on);
+  more.setAttribute('aria-expanded',String(on));
+  if(on)rail.querySelector('button').focus();
+}
+more.onclick=()=>menu(!rail.classList.contains('expanded'));
+document.addEventListener('click',e=>{
+  if(e.target!==more&&rail.classList.contains('expanded')&&(!rail.contains(e.target)||e.target.closest('button')))menu(false);
+},true);
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&rail.classList.contains('expanded')){menu(false);more.focus();}
+});
+rail.addEventListener('focusout',e=>{if(e.relatedTarget&&!rail.contains(e.relatedTarget)&&e.relatedTarget!==more)menu(false)});
+const narrow=matchMedia('(max-width:740px)');
+const defaultMode=()=>sessionStorage.getItem('calendarView')||(narrow.matches?'list':'calendar');
 let member='';
 let screen = 'home', brief = true;
 let toastTimer;
 let selected = today(),
-  mode = 'calendar',
+  mode = defaultMode(),
   forecast;
 const analytics = createAnalytics(entry, pickMonth);
 try {
@@ -117,8 +133,13 @@ async function save(event={}) {
     clearTimeout(toastTimer);
     $('toast').textContent = forecast.health.difference!==0?'Проверьте расхождение в балансе':
       (event.kind==='scope'?(state.familyEnabled?'Семейный бюджет':'Личный бюджет'):'Сохранено')+' · Ещё сегодня ' + money(forecast.remaining) + (previous!=null && previous!==forecast.remaining && event.kind!=='scope'?' ('+(forecast.remaining>previous?'+':'')+money(forecast.remaining-previous)+')':'');
+    if(!$('undoTab').disabled&&event.kind!=='scope'&&event.kind!=='revertLast'){
+      const undo=document.createElement('button');
+      undo.dataset.action='undoLast';undo.textContent='Отменить';
+      $('toast').append(undo);
+    }
     $('toast').hidden = false;
-    toastTimer = setTimeout(() => ($('toast').hidden = true), 2600);
+    toastTimer = setTimeout(() => ($('toast').hidden = true), 4800);
   } else $('storage').scrollIntoView();
 }
 function entry(index, planned = null, split = null) {
@@ -130,11 +151,11 @@ function entry(index, planned = null, split = null) {
       : r.history
         ? 'История'
         : partial
-          ? 'Осталось ' + money(r.plan - r.fact)
+          ? (r.date<today()?'Просрочено · осталось ':'Осталось ') + money(r.plan - r.fact)
           : r.fact !== null
-            ? 'Факт'
+            ? r.type==='loan'?'Внесено':'Факт'
             : r.date < today()
-              ? 'Проверить'
+              ? r.type==='loan'?'Просрочено':'Проверить'
               : 'План';
   const style = subscription(r)?'subscription':r.type === 'income' ? 'plus' : r.type === 'loan' ? 'loan' : 'minus';
   const account = r.accountId && state.accounts.find((a) => a.id === r.accountId);
@@ -260,6 +281,8 @@ function render() {
     else button.removeAttribute('aria-current');
   }
   const showBrief = screen === 'home' && brief;
+  for(const b of $('compactNav').children)b.classList.toggle('on',b.dataset.action===(showBrief?'now':screen));
+  $('calendarSummary').hidden=brief;
   $('todayView').hidden = !showBrief;
   $('home').querySelector('.layout').hidden = brief;
   $('home').querySelector('h1').textContent = brief ? 'Сегодня' : 'Платёжный календарь';
@@ -305,14 +328,13 @@ function render() {
   $('period').textContent = 'Прогноз до ' + dateText(forecast.end, true)+' ›';
   if(showBrief){drawToday(forecast);return;}
   drawDaily(forecast);
+  $('calendarSummary').querySelector('summary').textContent=forecast.firstShort?'Сводка и лимиты · риск дефицита':'Сводка и лимиты';
   const month = selected.slice(0, 7);
   const days = monthDays(extended, month);
   const f = forecast,
     now = today(),
     day = days[Number(selected.slice(-2)) - 1],
-    next = f.pending[0];
-  const due = f.pending.filter((p) => p.date === next?.date);
-  const dueSum = due.reduce((sum, p) => sum + p.remaining, 0);
+    {next,count,dueSum} = nearestBills(f);
   $('metrics').innerHTML =
     card(scope.family?'Деньги семьи':'Мои деньги', money(f.actual), 'Изменить остатки', f.actual < 0) +
     card('На вкладах', money(f.locked), f.capitalized?'С капитализацией ≈':'Основная сумма') +
@@ -323,7 +345,7 @@ function render() {
       next
         ? dateText(next.date) +
             ' · ' +
-            (due.length === 1 ? escapeText(state.records[next.index].name) : 'взносов: ' + due.length)
+            (count === 1 ? escapeText(state.records[next.index].name) : 'взносов: ' + count)
         : 'До конца прогноза',
     );
   const targets = [
@@ -358,8 +380,12 @@ function render() {
     $(name).setAttribute('aria-pressed', String(mode === name));
   }
 
+  $('nextBill').textContent=next?(next.date<now?'Просрочено':'Взнос')+' · '+dateText(next.date)+' · '+money(dueSum):'Нет обязательных взносов';
   if (mode === 'list'){
-    const monthList = days.map(calendarEntries).join('');
+    const group=d=>d.date===selected||d.items.length||d.moves?.length||d.events?.length?
+      '<button class="dateGroup" data-action="day" data-id="'+d.date+'">'+(d.date===now?'Сегодня · ':'')+dateText(d.date)+'</button>'+calendarEntries(d):'';
+    const past=days.filter(d=>d.date<selected).map(group).join('');
+    const monthList=(past?'<details '+(narrow.matches?'':'open')+'><summary>Ранее в этом месяце</summary>'+past+'</details>':'')+days.filter(d=>d.date>=selected).map(group).join('');
     $('body').innerHTML =
       '<div class="list">' + (monthList || '<p class="emptytext">Операций пока нет</p>') + '</div>';
   } else {
@@ -665,16 +691,18 @@ function edit(id, kind = 'expense', template=null, planOnly=false) {
         : ''),
     (v) => {
       if(!existing&&!v.title.trim()&&v.kind!=='loan')v.title=v.category.trim()||types[v.kind];
+      if(!existing&&!v.fact&&!v.plan){
+        const el=fields.fact.parentElement.hidden?fields.plan:fields.fact;
+        return showError(el,'Введите сумму');
+      }
       if ((!v.fact && !v.plan) || !v.title.trim()) {
-        alert('Укажите название и хотя бы одну сумму.');
-        return false;
+        return showError(!v.title.trim()?fields.title:fields.fact,'Укажите название и хотя бы одну сумму.');
       }
       if (v.fact && v.day > today()) {
-        alert('Для будущей даты укажите только план.');
-        return false;
+        return showError(fields.day,'Для будущей даты укажите только план.');
       }
       if (v.day < start && (v.fact === '' || v.kind === 'loan' || v.repeat)) {
-        alert('До исходного остатка можно записать только фактическую покупку или доход.'); return false;
+        return showError(fields.day,'До исходного остатка можно записать только фактическую покупку или доход.');
       }
       const card=byAccount(v.walletAccount);
       if(card && v.kind==='loan') { alert('Для платежа выберите счёт с собственными деньгами.'); return false; }
@@ -778,6 +806,18 @@ function edit(id, kind = 'expense', template=null, planOnly=false) {
         : '');
   };
   const fields = form.elements;
+  function showError(field,message){
+    const details=field.closest('details');
+    if(details)details.open=true;
+    const hint=$('entryError')||document.createElement('span');
+    hint.id='entryError';
+    hint.setAttribute('role','alert');
+    hint.textContent=message;
+    field.after(hint);
+    field.focus();
+    field.addEventListener('input',()=>hint.remove(),{once:true});
+    return false;
+  }
   let customCategory = !!existing||!!template?.category;
   const syncRule = () => {
     const incoming=fields.kind.value==='income';
@@ -788,10 +828,31 @@ function edit(id, kind = 'expense', template=null, planOnly=false) {
     if (!customCategory) fields.category.value = purchase ? categoryRule(state, fields.title.value) : '';
   };
   const quick=$('quickCats');
+  if(quick){
+    const details=document.createElement('details');
+    details.id='entryDetails';
+    details.innerHTML='<summary>Детали · '+(r.date===today()?'Сегодня':dateText(r.date,true))+'</summary>';
+    const category=fields.category.closest('label');
+    category.before(details);
+    details.append(fields.day.closest('.pair'),category,fields.remember.closest('label'));
+    if(!state.familyEnabled)details.append(fields.owner.closest('label'));
+    const comment=fields.comment.closest('details');
+    const label=document.createElement('label');
+    label.append('Комментарий',fields.comment);
+    comment.remove();
+    details.append(label);
+    if(fields.repeat)details.append(fields.repeat.closest('label'),fields.repeat.closest('label').nextElementSibling);
+    details.open=planOnly||r.date!==today();
+    fields.day.addEventListener('input',()=>{details.querySelector('summary').textContent='Детали · '+(fields.day.value||'Дата')});
+    fields.fact.placeholder='350 или 350 кофе';
+    const submit=form.querySelector('[type=submit]');
+    submit.textContent='Сохранить';
+    details.addEventListener('invalid',()=>{details.open=true},true);
+  }
   function suggest(){
     if(!quick)return;
     const type=fields.kind.value;
-    const names=type==='income'?['Зарплата','Аванс','Премия','Подарок']:type==='loan'?[]:recent.names;
+    const names=type==='income'?['Зарплата','Аванс','Премия','Подарок']:type==='loan'?[]:recent.names.slice(0,4);
     quick.innerHTML=names.map(n=>'<button type="button" aria-pressed="'+(fields.category.value===n)+'">'+escapeText(n)+'</button>').join('');
     quick.onclick=ev=>{
       if(ev.target.tagName!=='BUTTON')return;
@@ -831,12 +892,13 @@ function edit(id, kind = 'expense', template=null, planOnly=false) {
       fields.category.value='Подписки';
       customCategory=true;
       planned(true);
+      $('entryDetails').open=true;
       fields.repeat.value=monthlyDate(validDate(fields.day.value)?fields.day.value:today(),11).slice(0,7);
       syncRule();suggest();preview();
       fields.plan.focus();
     };
     planned(planOnly||r.date>today());
-    $('amountMode').after(quick);
+    (fields.walletAccount?.closest('label')||$('amountMode')).after(quick);
     if(kind==='expense'){
       fields.fact.maxLength=110;
       fields.fact.placeholder='350 или 350 кофе';
@@ -850,7 +912,7 @@ function edit(id, kind = 'expense', template=null, planOnly=false) {
         }
       });
     }
-    fields.title.placeholder='Необязательно, можно выбрать категорию';
+    fields.title.placeholder='Например, кофе';
     (planOnly||r.date>today()?fields.plan:fields.fact).focus({preventScroll:true});
   }
   form.oninput = event => {
@@ -944,6 +1006,11 @@ document.addEventListener('click', async (e) => {
     case 'personSummary': if(state.familyEnabled)personSummary(openForm,member);return;
     case 'openMember':
       member=form.elements.viewer.value;modal.close();screen='home';brief=true;render();return;
+    case 'memberInfo':{
+      const f=forecast;
+      openForm('Лимит · '+people()[member],'<div class="summary"><p>Свои деньги · '+money(f.actual)+'</p><p>Резерв · '+money(f.reserve)+'</p><p>На цели · '+money(f.goalMoney)+'</p><p>Ближайший взнос · '+(f.pending.length?money(nearestBills(f).dueSum):'нет')+'</p><p>Лимит дня · '+money(f.limit)+'</p><p>Покупки и планы сегодня · '+money(f.days[today()].expense)+'</p></div><button type="button" class="wide" data-action="memberSettings">Настроить бюджет</button>');
+      return;
+    }
     case 'memberSettings':if(member)memberSettings(member,openForm);return;
     case 'profileWindow':
       try{
@@ -1087,7 +1154,7 @@ document.addEventListener('click', async (e) => {
     case 'stats':
     case 'debts':
       modal.close();
-      if (action === 'home') brief = false;
+      if (action === 'home'){brief=false;mode=defaultMode();}
       screen = action;
       window.scrollTo(0, 0);
       break;
@@ -1124,6 +1191,9 @@ document.addEventListener('click', async (e) => {
     case 'family':
       profile(openForm);
       return;
+    case 'quickEntry':
+      openForm('Добавить операцию','<div class="quickChoices"><button class="primary" data-action="add" type="button">Расход</button><button type="button" data-action="deposit">Пополнение</button></div>');
+      return;
     case 'deposit':
       edit(-1, 'income');
       return;
@@ -1134,9 +1204,10 @@ document.addEventListener('click', async (e) => {
       brief = true;
       window.scrollTo(0,0);
       break;
+    case 'goToday':selected=today();break;
     case 'list':
     case 'calendar':
-      mode = action;
+      mode = action;sessionStorage.setItem('calendarView',mode);
       break;
     case 'prev':
     case 'next': {
@@ -1151,6 +1222,7 @@ document.addEventListener('click', async (e) => {
       brief = false;
       screen = 'home';
       selected = id;
+      if(button.classList.contains('bill')){mode='list';requestAnimationFrame(()=>$('monthPanel').scrollIntoView());}
       if (button.classList.contains('day'))
         requestAnimationFrame(() => {
           const target = matchMedia('(max-width: 1030px)').matches

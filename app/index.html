@@ -22,10 +22,14 @@
     <link rel="stylesheet" href="onboarding.css">
     <link rel="stylesheet" href="categoryChart.css">
     <link rel="stylesheet" href="daily.css"><link rel="stylesheet" href="comfort.css"><link rel="stylesheet" href="portfolio.css">
+  <link rel="stylesheet" href="studio.css">
   </head>
   <body>
     <a class="skipMain" href="#content">Перейти к содержимому</a>
-    <header>
+    <nav id="compactNav" aria-label="Быстрые разделы">
+      <button data-action="now">Сегодня</button><button data-action="home">Календарь</button><button data-action="feed">Операции</button><button id="moreTab" aria-controls="rail" aria-expanded="false">Ещё</button>
+    </nav>
+    <header id="rail">
       <div class="brand">
         <svg class="logo" viewBox="0 0 36 36" aria-hidden="true">
           <rect width="36" height="36" rx="11" fill="#81edca"/>
@@ -64,7 +68,8 @@
               d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2 M3 10h18 M7 3v4 M17 3v4 M8 15h1 M14 15h1"
             /></svg
           ><span>Календарь</span></button
-        ><button data-action="stats" class="" id="statsTab" title="Аналитика">
+        ><button data-action="feed" title="История операций" aria-label="История операций" id="feedTab" aria-keyshortcuts="Alt+O"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg><span>Операции</span></button>
+        <button data-action="stats" class="" id="statsTab" title="Аналитика">
           <svg
             width="20"
             height="20"
@@ -78,7 +83,23 @@
           >
             <path d="M3 20h18 M6 16v-5 M12 16V4 M18 16V8" /></svg
           ><span>Аналитика</span></button
-        ><button data-action="debts" class="" id="debtsTab" title="Кредиты">
+        ><button data-action="accounts" class="" id="accountsTab" aria-label="Счета" title="Счета">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M20 8H5a2 2 0 010-4h13v4 M3 6v12a2 2 0 002 2h15V8 M20 12h-5a2 2 0 000 4h5" /></svg
+          ><span>Счета</span></button
+        >
+        <button data-action="incomePlan" title="Доходы" aria-label="Доходы"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M17 3 6 14m0-9v9h9M3 17v4h18v-4"/></svg><span>Доходы</span></button>
+        <button data-action="debts" class="" id="debtsTab" title="Кредиты">
           <svg
             width="20"
             height="20"
@@ -131,24 +152,8 @@
         </button>
       </nav>
       <nav class="manage" aria-label="Управление">
-        <button data-action="incomePlan" title="Доходы" aria-label="Доходы"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M17 3 6 14m0-9v9h9M3 17v4h18v-4"/></svg><span>Доходы</span></button>
-        <button data-action="feed" title="История операций" aria-label="История операций" id="feedTab" aria-keyshortcuts="Alt+O"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg><span>Операции</span></button>
         <button data-action="undoLast" title="Отменить последнее изменение" aria-label="Отменить последнее изменение" id="undoTab" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5L3 11l6 6M3 11h11a6 6 0 016 6v2"/></svg><span>Отменить</span></button>
-        <button data-action="accounts" class="" id="accountsTab" aria-label="Счета" title="Счета">
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M20 8H5a2 2 0 010-4h13v4 M3 6v12a2 2 0 002 2h15V8 M20 12h-5a2 2 0 000 4h5" /></svg
-          ><span>Счета</span></button
-        ><button data-action="family" class="" id="familyTab" aria-label="Профиль и зарплата" title="Профиль и зарплата">
+        <button data-action="family" class="" id="familyTab" aria-label="Профиль и зарплата" title="Профиль и зарплата">
           <svg
             width="20"
             height="20"
@@ -245,6 +250,7 @@
           </div>
         </div>
         <nav class="actions" aria-label="Добавить операции">
+          <button class="primary" id="quickEntry" data-action="quickEntry">＋ Добавить</button>
           <button data-action="import" class="" id="importTab" title="Импорт">
             <svg
               width="20"
@@ -305,9 +311,8 @@
         </div>
         <div id="dueNow"></div>
         <button type="button" class="forecastCheck" id="forecastCheck" data-action="health" hidden></button>
-        <div id="daily"></div>
-        <div class="notice" id="warning" role="status"></div>
-        <div class="cards" id="metrics"></div>
+        <details id="calendarSummary"><summary>Сводка и лимиты</summary><div class="notice" id="warning" role="status"></div><div id="daily"></div>
+        <div class="cards" id="metrics"></div></details>
         <div id="todayView" hidden></div>
         <div class="layout">
           <section id="monthPanel">
@@ -317,14 +322,14 @@
                 <button id="pickMonth" data-action="pickMonth"></button>
                 <button class="arrow" data-action="next" aria-label="Следующий месяц">›</button>
               </nav>
-              <nav class="tabs" aria-label="Вид календаря">
+              <button data-action="goToday" class="goToday">Сегодня</button><nav class="tabs" aria-label="Вид календаря">
                 <button data-action="calendar" id="calendar">Месяц</button
                 ><button data-action="list" id="list">Список</button>
               </nav>
             </div>
             <button id="firstOperation" class="subtle" data-action="earliest" hidden></button>
             <div id="outside" hidden></div>
-            <div id="body"></div>
+            <div id="nextBill"></div><div id="body"></div>
             <div class="legend">
               <span class="plus">Доход</span><span class="loan">Кредит</span><span class="minus">Трата</span
               ><span class="subscription">Подписки</span><span>Остаток к вечеру, ₽</span>

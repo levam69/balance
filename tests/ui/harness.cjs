@@ -67,13 +67,24 @@ async function test(run){
   p.on('dialog',async d=>{if(d.type()==='confirm'&&!['flow','accept'].includes(name)&&(name!=='more'||d.message().startsWith('Заменить прежний график кредитки')))return d.accept(); errors.push(d.message());await d.dismiss()});
   const session=await p.context().newCDPSession(p);
   const $=sel=>p.locator(sel);
-  const field=(k,v)=>$('form [name="'+k+'"]').fill(String(v));
-  const select=(k,v)=>$('form [name="'+k+'"]').selectOption(String(v));
-  const go=async k=>$((await $('dialog[open]').count()?'dialog ':'')+'[data-action="'+k+'"]:visible').first().click();
+  const control=async k=>{
+    const el=$('form [name="'+k+'"]');
+    if(await el.locator('xpath=ancestor::details[@id="entryDetails" and not(@open)]').count())await $('#entryDetails>summary').click();
+    return el;
+  };
+  const field=async(k,v)=>(await control(k)).fill(String(v));
+  const select=async(k,v)=>(await control(k)).selectOption(String(v));
+  const go=async k=>{
+    const selector='[data-action="'+k+'"]';
+    if(['add','deposit'].includes(k)&&!await $('dialog[open]').count()&&await $('#quickEntry').isVisible())await $('#quickEntry').click();
+    const target=$((await $('dialog[open]').count()?'dialog ':'')+selector+':visible').first();
+    if(!await target.count()&&await $('#rail '+selector).count()&&await $('#moreTab').isVisible())await $('#moreTab').click();
+    await target.click();
+  };
   const close=()=>$('dialog .close').click();
   const shot=n=>p.screenshot({path:path.join(dir,n+'.png')});
-  const size=async(width,height=820)=>{
-    await session.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+  const size=async(width,height=820,deviceScaleFactor=1)=>{
+    await session.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor,mobile:false});
     await sleep(100);
   };
   const fits=async key=>{

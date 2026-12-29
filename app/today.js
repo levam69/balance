@@ -1,6 +1,6 @@
 import {portfolio} from './portfolio.js';
 import {advice,benefit} from './early.js';
-import {cycle} from './cycle.js';
+import {cycle,receipts} from './cycle.js';
 import {budget} from './budget.js';
 import {depositIncome} from './income.js';
 import {byAccount,cardBreakdown,linked} from './cards.js';
@@ -100,21 +100,33 @@ function projection(f) {
   point(period-1);
 }
 
-function cashTile(f){
-  const day=f.days[today()],p=cycle(f);
-  const title=p.pay?'На покупки до зарплаты':'На покупки';
+export function nearestBills(f){
+  const next=f.pending[0];
+  const due=f.pending.filter(p=>p.date===next?.date);
+  return {next,count:due.length,dueSum:due.reduce((sum,p)=>sum+p.remaining,0)};
+}
+
+export function cashTile(f,viewer){
+  const day=f.days[today()],p=cycle(f,receipts(f.end,viewer));
+  const {next,count,dueSum}=nearestBills(f),issue=f.health.difference!==0;
+  const why=issue?'Проверьте остатки на счетах':!f.remaining?(f.firstShort?'Средства нужны для обязательств':f.limit?'Лимит дня исчерпан':'Свободных денег по плану нет'):'';
+  const info=viewer?'memberInfo':'budget';
+  const title=p.pay?'До зарплаты':'На покупки';
   const warning=f.health.difference!==0?'Нужна сверка':f.firstShort?'Риск дефицита':f.health.issues.some(x=>x.id==='card')?'Уточните минимум':null;
   const over=Math.max(0,day.spent-f.limit);
   const used=Math.min(100,100*day.expense/Math.max(1,f.limit));
   const before=$('todayView').querySelector('.cashBudget i i')?.style.getPropertyValue('--used');
   const change=before && before!==used+'%' ? ' class="changed" style="--before:'+before+';--used:'+used+'%"' : ' style="--used:'+used+'%"';
-  return '<section class="moneyTile"><button class="cashTitle" data-action="balance"><span>'+(state.familyEnabled?'Деньги семьи':'Мои деньги')+'</span><strong>'+money(f.actual)+'</strong><span>Изменить ›</span></button>'+
-    '<button data-action="budget" class="cashBudget"><span>'+(f.health.difference!==0?'Сначала сверьте баланс':f.firstShort?'Резерв под угрозой':'Можно потратить сегодня')+'</span><b>'+(f.health.difference!==0?'—':money(f.remaining))+'</b>'+
+  return '<section class="moneyTile">'+
+    '<button data-action="'+(issue&&!viewer?'balance':info)+'" class="cashBudget"><span>'+(f.health.difference!==0?'Сначала сверьте баланс':f.firstShort?'Резерв под угрозой':'Можно потратить сегодня')+'</span><b>'+(f.health.difference!==0?'—':money(f.remaining))+'</b>'+
     '<i class="'+(over?'over':'')+'"><i'+change+'></i></i><span>'+(day.expense>day.spent?'Покупки и планы ':'Покупки сегодня ')+money(day.expense)+'</span><span>Лимит '+money(f.limit)+'</span></button>'+(over?'<div class="cardSpendNote">Сверх лимита '+money(over)+'</div>':'')+(day.cardSpent?'<div class="cardSpendNote">Покупки с кредитки '+money(day.cardSpent)+' · учтено один раз</div>':'')+
     (f.carry&&f.health.difference===0?'<span class="cardSpendNote">В лимите сегодня · +'+money(f.carry)+' с начала недели</span>':'')+
-    '<button class="limitSettings" data-action="cycle"><span>'+title+' · по '+dateText(p.until)+'</span><span>'+(warning||money(p.left))+' ›</span></button>'+
-    '<button class="limitSettings" data-action="incomePlan"><span>'+(p.next?esc(p.next.r.name)+' · '+dateText(p.next.r.date):'Доходы · добавить план')+'</span><span>'+(p.next?'+'+money(p.next.r.plan):'Настроить')+' ›</span></button>'+
-    '<button type="button" class="testSpend" data-action="checkPurchase">Проверить покупку <span aria-hidden="true">→</span></button></section>';
+    (why?'<span class="cardSpendNote">'+why+'</span>':'')+
+    (next?'<button class="limitSettings bill" data-action="'+(count>1?'day':'edit')+'" data-id="'+(count>1?next.date:next.index)+'"><span>'+(next.date<today()?'Просрочено':count>1?'Взносы':'Взнос')+' · '+dateText(next.date)+'</span><span>−'+money(dueSum)+' ›</span></button>':'')+
+    '<button class="limitSettings" data-action="'+(viewer?info:'cycle')+'"><span>'+title+' · '+dateText(p.until)+'</span><span>'+(warning||money(p.left))+' ›</span></button>'+
+    '<button class="limitSettings" data-action="'+(viewer?info:'incomePlan')+'"><span>'+(p.next?esc(p.next.r.name)+' · '+dateText(p.next.r.date):viewer?'Поступлений в плане нет':'Доходы · добавить план')+'</span><span>'+(p.next?'+'+money(p.next.r.plan):viewer?'Расчёт':'Настроить')+' ›</span></button>'+
+    '<button class="cashTitle" data-action="'+(viewer?info:'balance')+'"><span>'+(viewer?'Свои деньги':state.familyEnabled?'Деньги семьи':'Мои деньги')+'</span><strong>'+money(f.actual)+'</strong><span>'+(viewer?'Расчёт':'Изменить')+' ›</span></button>'+
+    (viewer?'<button class="testSpend" data-action="add">Записать расход</button>':'<button type="button" class="testSpend" data-action="checkPurchase">Проверить покупку <span aria-hidden="true">→</span></button>')+'</section>';
 }
 function accounts(f){
   const cash=f.health.sums;

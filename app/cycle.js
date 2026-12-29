@@ -9,8 +9,8 @@ import {byAccount} from './cards.js';
 
 const row=(label,n)=>'<div class="row"><span>'+esc(label)+'</span><b>'+money(n)+'</b></div>';
 const button=(action,label,id='')=>'<button type="button" class="wide" data-action="'+action+'" data-id="'+id+'">'+label+' ›</button>';
-export function receipts(end){
-  const scope=budget(state),now=today();
+export function receipts(end,viewer){
+  const scope=budget(state,viewer),now=today();
   const result=[];
   state.records.forEach((r,i)=>{
     if(r.history||r.type!=='income'||r.fact!=null||!r.plan||r.date>end||!scope.record(r)||byAccount(r.accountId))return;
