@@ -1,3 +1,4 @@
+import {portfolio} from './portfolio.js';
 import {advice,benefit} from './early.js';
 import {cycle} from './cycle.js';
 import {budget} from './budget.js';
@@ -15,9 +16,10 @@ import { shares } from './household.js';
 export function capital(f) {
   const debts = groups(f.cards).map(g => ({g, ...debt(g,f.cards?.get(linked(g)?.accountId))}));
   const unknown = debts.some(d=>d.amount == null);
-  const approx = debts.some(d=>!d.record || d.stale);
+  const assets=portfolio(state);
+  const approx = assets.items.length>0||debts.some(d=>!d.record || d.stale);
   const total = debts.reduce((a,d)=>a+(d.amount ?? 0),0);
-  const net = f.actual + f.locked + (state.otherAssets || 0) - total;
+  const net = f.actual + f.locked + assets.total - total;
   return {debts, approx:!!f.capitalized||approx, total, net, value:unknown ? 'Нужны данные' : (approx||f.capitalized ? '≈ ' : '') + money(net)};
 }
 export function netDialog(f, openForm) {
@@ -28,7 +30,7 @@ export function netDialog(f, openForm) {
   const line = (name,value) => '<div class="row"><span>' + name + '</span><b>' + value + '</b></div>';
   openForm('Чистый капитал',
     '<div class="summary">' + line('Вне вкладов',money(f.actual)) + line(f.capitalized?'Вклады с капитализацией ≈':'Вклады',money(f.locked)) +
-    line('Прочие активы',money(state.otherAssets || 0)) + line('Известный долг',money(c.total)) +
+    line('Имущество',money(portfolio(state).total)) + line('Известный долг',money(c.total)) +
     line('Итого', c.value) + '</div>' +
     '<p>Цели и резерв уже входят в остаток. Долги берём из последней сверки или из параметров кредита. Сверяйте основной долг после каждого платежа.</p>' +
     c.debts.map(({g,label,amount},i)=>'<button type="button" class="line" data-action="debtAmount" data-id="' + i +
@@ -37,8 +39,9 @@ export function netDialog(f, openForm) {
     (reports.length?'<details open><summary>Капитал и долг по месяцам</summary>'+reports.slice().reverse().map(r=>
       '<p>'+dateText(r.date,true)+' · капитал '+(r.approx?'≈ ':'')+money(r.net)+' · долг '+money(r.debt)+'</p>').join('')+'</details>':'')+
     '<p>'+(ready?'Оценка за текущий месяц обновляется автоматически.':'Автосохранение оценки приостановлено. Сверьте счета и остатки долгов.')+'</p>'+
+    '<button type="button" class="wide" data-action="property">Имущество и курсы валют ›</button>'+
     field('Прочие активы, ₽', cashField('assets',state.otherAssets || 0)) +
-    '<p>Укажите общую стоимость других активов. Эта сумма не увеличит лимит расходов.</p>',
+    '<p>Укажите только то, что ещё не внесено в «Имущество». Эта сумма не увеличит лимит расходов.</p>',
     v=>{state.otherAssets=cents(v.assets);});
 }
 

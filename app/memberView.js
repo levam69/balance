@@ -1,3 +1,4 @@
+import {portfolio} from './portfolio.js';
 import {$,state,people,accountTitle,today,money,escapeText as esc,categoryOf,dateText} from './core.js';
 import {budget} from './budget.js';
 import {byAccount,cardBreakdown} from './cards.js';
@@ -44,7 +45,7 @@ export function drawMember(viewer,f){
     row('Дневной лимит',f.limit)+(f.health.difference?'<b>Сверьте остатки на счетах</b>':row('Ещё сегодня',f.remaining))+row('Резерв и накопления',f.reserve)+
     (f.firstShort?'<p>Не хватит до резерва '+dateText(f.firstShort,true)+'</p>':'')+'</section>'+
     tile('За этот месяц',row('Поступления',income)+row('Покупки',spent)+row('Взносы',loans))+
-    tile('Счета',wallets+row('Без счёта',loose)+row('На вкладах',f.locked))+
+    tile('Счета',wallets+row('Без счёта',loose)+row('На вкладах',f.locked)+row('Имущество',portfolio(state,viewer).total))+
     tile('Покупки по категориям',[...categories].sort((a,b)=>b[1]-a[1]).map(([k,n])=>row(k,n)).join('')||'<p>За месяц покупок пока нет.</p>')+
     tile('Ближайшие платежи',f.pending.slice(0,6).map(x=>op(state.records[x.index],x.index,x.remaining)).join('')||'<p>Взносов в прогнозе нет.</p>')+
     tile('Последние операции',rows.slice(0,8).map(({r,i})=>op(r,i,r.fact)).join('')||'<p>Нажмите «Расход» или «Пополнение» для первой записи.</p>')+'</div>';

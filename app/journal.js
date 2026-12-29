@@ -14,7 +14,7 @@ function same(a,b){
   for(const key of Object.keys(b))if(b[key]!=null&&!Object.hasOwn(a,key))return false;
   return true;
 }
-const labels={records:'Операции',transfers:'Переводы',accounts:'Счета',cards:'Кредитные карты',balances:'Сверка долгов',
+const labels={holdings:'Имущество',fxRates:'Курсы валют',records:'Операции',transfers:'Переводы',accounts:'Счета',cards:'Кредитные карты',balances:'Сверка долгов',
   walletChecks:'Сверка счетов',salary:'Зарплата',deposits:'Вклады',goals:'Цели',budgets:'Бюджеты',
   contracts:'Кредиты',templates:'Шаблоны банка',merchantRules:'Правила категорий',reminders:'Уведомления',
   me:'Профиль',partner:'Профиль',partnerSalary:'Зарплата второго участника',familyEnabled:'Семейный режим',categoryShares:'Доли по категориям',theme:'Тема',splitMode:'Семейный бюджет',interestOverrides:'Проценты'};

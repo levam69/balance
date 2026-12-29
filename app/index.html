@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="history.css">
     <link rel="stylesheet" href="onboarding.css">
     <link rel="stylesheet" href="categoryChart.css">
-    <link rel="stylesheet" href="daily.css"><link rel="stylesheet" href="comfort.css">
+    <link rel="stylesheet" href="daily.css"><link rel="stylesheet" href="comfort.css"><link rel="stylesheet" href="portfolio.css">
   </head>
   <body>
     <a class="skipMain" href="#content">Перейти к содержимому</a>
@@ -125,6 +125,9 @@
             <ellipse cx="12" cy="5.5" rx="8" ry="3" />
             <path d="M4 5.5v13c0 4 16 4 16 0v-13 M4 12c0 4 16 4 16 0" /></svg
           ><span>Вклады</span>
+        </button>
+        <button data-action="property" id="propertyTab" title="Имущество">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 9 12 3l9 6v12H3z M7 21v-8h4v8m4-8h2v3h-2z"/></svg><span>Имущество</span>
         </button>
       </nav>
       <nav class="manage" aria-label="Управление">
@@ -290,6 +293,7 @@
       <div id="analytics" hidden></div>
       <div id="planning" hidden></div>
       <div id="loans" hidden></div>
+      <div id="property" hidden></div>
       <div id="savings" hidden></div>
       <section id="memberView" hidden></section>
       <div id="home">

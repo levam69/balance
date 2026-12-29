@@ -134,12 +134,14 @@ header svg,.tools svg {flex:none}
   .brand {padding:0}
   .manage {border:0;padding:0}
   .manage span,#themeTab span {display:none}
-  .sections {grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+  .sections {grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
   header button {justify-content:center;gap:6px;padding:8px;min-height:40px}
   .tools {padding:14px 0;margin-bottom:14px}
 }
-@media(max-width:810px) {
+@media(max-width:960px) {
   .sections button {flex-direction:column;font-size:12px;gap:4px;padding:6px 0}
+}
+@media(max-width:810px) {
   .actions {flex:1}
   .actions button {flex:1}
 }

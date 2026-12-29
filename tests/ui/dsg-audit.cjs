@@ -26,7 +26,7 @@ require('./harness.cjs')(async({assert,p,$,ready,go,size,fits,shot,errors,close}
       await size(width,848);
       for(const [section,actions] of Object.entries({
         now:['notify','settings','family','balance','accounts','feed','incomePlan','add','deposit','budget','cycle','checkPurchase','capital','compare','import'],
-        home:['pickMonth'],stats:['exportIncome'],debts:['contract','newCard','debtAmount','assistant'],plans:['editBudget'],goals:['editGoal'],signals:[],savings:['saving']
+        home:['pickMonth'],stats:['exportIncome'],debts:['contract','newCard','debtAmount','assistant'],plans:['editBudget'],goals:['editGoal'],signals:[],property:['newHolding'],savings:['saving']
       })){
         if(section==='goals'||section==='signals')await $('[data-action=planTab][data-id='+section+']').click();
         else await go(section);

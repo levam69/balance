@@ -1,3 +1,4 @@
+import {drawPortfolio,editHolding,editRate} from './portfolioUI.js';
 import { $,
   parse,
   iso,
@@ -76,7 +77,7 @@ try {
 }
 function checkpoint(draft){
   const now=today(),family=!!draft.familyEnabled;
-  if(!draft.opening&&!draft.second&&!draft.accounts.length&&!draft.records.length&&!draft.walletChecks.length&&!draft.deposits.length&&!draft.otherAssets&&!draft.goals.length&&!draft.salary&&!draft.partnerSalary&&!draft.reports?.length)return;
+  if(!draft.opening&&!draft.second&&!draft.accounts.length&&!draft.records.length&&!draft.walletChecks.length&&!draft.deposits.length&&!draft.holdings?.length&&!draft.otherAssets&&!draft.goals.length&&!draft.salary&&!draft.partnerSalary&&!draft.reports?.length)return;
   const horizon=through();
   const {cards,records}=planLedger(draft,horizon);
   const f=run(null,now,draft.deposits,records,horizon,cards);
@@ -245,6 +246,7 @@ function render() {
   for (const [key, area] of Object.entries({
     home: 'home',
     savings: 'savings',
+    property:'property',
     debts: 'loans',
     stats: 'analytics',
     plans: 'planning',
@@ -289,6 +291,7 @@ function render() {
   check.textContent=health.issues.length?health.issues[0].label+' · Проверить прогноз ('+health.issues.length+') ›':'';
   if(health.difference!==0)forecast.remaining=0;
   const extended = far ? run({keepLimit:forecast.baseLimit,keepToday:forecast.limit}, selected, state.deposits, state.records, until,cards) : forecast;
+  if(screen==='property')drawPortfolio(capital(forecast));
   if (screen === 'savings') depositsPage(forecast);
   if (screen === 'stats') analytics.draw(forecast);
   if (screen === 'debts') loanPage(forecast);
@@ -957,6 +960,10 @@ document.addEventListener('click', async (e) => {
       await save({kind:'scope'});
       return;
     }
+    case 'newHolding':
+    case 'convertHolding':
+    case 'editHolding':editHolding(action,id,openForm);return;
+    case 'editRate':editRate(id,openForm);return;
     case 'capital': netDialog(forecast,openForm); return;
     case 'compare': compareDialog(forecast,openForm); return;
     case 'rules': rulesDialog(openForm); return;
@@ -1063,6 +1070,7 @@ document.addEventListener('click', async (e) => {
       redeem(id, openForm);
       return;
     case 'home':
+    case 'property':
     case 'savings':
     case 'stats':
     case 'debts':

@@ -1,3 +1,4 @@
+import {validatePortfolio} from './portfolio.js';
 import {merchantKey,plannedSubscription} from './patterns.js';
 import {validateSettlements} from './settlements.js';
 import {budget} from './budget.js';
@@ -42,6 +43,7 @@ export function normalizeOwned(s,previous=state){
     throw Error('Файл данных не поддерживается.');
   if(s.members!=null&&(typeof s.members!=='object'||Array.isArray(s.members)||Object.entries(s.members).some(([k,v])=>!/^member[1-8]$/.test(k)||typeof v!=='string'||!v.trim()||v.length>48)))throw Error('Проверьте участников семьи.');
   validateSettlements(s);
+  validatePortfolio(s);
   if(s.memberBudgets!=null&&(typeof s.memberBudgets!=='object'||Array.isArray(s.memberBudgets)||
     Object.entries(s.memberBudgets).some(([k,p])=>!['partner',...Object.keys(s.members||{})].includes(k)||!p||!amountOk(p.reserve)||!amountOk(p.usualDaily))))
     throw Error('Проверьте резервы участников.');

@@ -50,10 +50,10 @@ const select = (name, options, current) =>
     .join('') +
   '</select>';
 const whoField = (r) => field('Для кого', select('owner', people(), ownerOf(r)));
-function rawMoney(value) {
+export function rawMoney(value) {
   return String(value??'').replace(/\s/g,'').replace(',','.');
 }
-function groupMoney(value) {
+export function groupMoney(value) {
   const [whole,fraction]=value.split('.');
   return whole.replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0')+(fraction==null?'':','+fraction);
 }
@@ -67,7 +67,9 @@ function formatCash(el) {
   const valid=/^-?\d+(?:\.\d{0,2})?$/.test(raw);
   el.setCustomValidity(!el.value||valid&&Number(raw)>=Number(el.min)&&Number(raw)<=Number(el.max)
     ?'':'Проверьте сумму и укажите не больше двух знаков после запятой.');
-  if(!valid||raw.length>16)return;
+  if(valid&&raw.length<=16)groupInput(el,raw);
+}
+function groupInput(el,raw){
   const before=rawMoney(el.value.slice(0,el.selectionStart)).length;
   const formatted=groupMoney(raw);
   if(el.value===formatted)return;
@@ -82,6 +84,10 @@ const form = $('form'),
 if(form?.addEventListener){
   form.addEventListener('input',({target})=>{
     if(target.classList.contains('cashInput'))formatCash(target);
+    if(target.classList.contains('unitInput')){
+      const raw=rawMoney(target.value);
+      if(/^\d{1,12}(?:\.\d{0,8})?$/.test(raw))groupInput(target,raw);
+    }
   });
   form.addEventListener('formdata',({formData})=>{
     for(const input of form.querySelectorAll('.cashInput:enabled')){
@@ -90,7 +96,7 @@ if(form?.addEventListener){
   });
   form.addEventListener('beforeinput',e=>{
     const el=e.target;
-    if(!el.classList.contains('cashInput')||el.selectionStart!==el.selectionEnd)return;
+    if(!el.matches('.cashInput,.unitInput')||el.selectionStart!==el.selectionEnd)return;
     const pos=el.selectionStart;
     if(e.inputType==='deleteContentBackward'&&el.value[pos-1]==='\u00a0')el.setSelectionRange(pos-1,pos-1);
     if(e.inputType==='deleteContentForward'&&el.value[pos]==='\u00a0')el.setSelectionRange(pos+1,pos+1);
