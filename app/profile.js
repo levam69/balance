@@ -9,6 +9,7 @@ export function profile(openForm) {
   let share=p && p.first<p.total?p.first/p.total:0.5;
   const day=(name,n)=>'<input type="number" name="'+name+'" min="1" max="31" required value="'+n+'">';
   const options=accountOptions(true);
+  for(const a of state.accounts)if(a.currency)delete options[a.id];
   for (const c of state.cards) delete options[c.accountId];
   const salary=()=> {
     const v=Object.fromEntries(new FormData(form));

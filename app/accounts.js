@@ -1,3 +1,5 @@
+import {hydrateCurrencies,convertEntry,matchExchanges,maskKey} from './currency.js';
+import {localAmount} from './fx.js';
 import {validatePortfolio} from './portfolio.js';
 import {merchantKey,plannedSubscription} from './patterns.js';
 import {validateSettlements} from './settlements.js';
@@ -216,6 +218,7 @@ export function normalizeOwned(s,previous=state){
     accounts.set(a.id, a);
   }
   s.cards ??= [];
+  hydrateCurrencies(s);
   validateCards(s,accounts);
   validatePayroll(s,accounts);
   checkWallet(s,accounts);
@@ -312,14 +315,14 @@ export function previewRows(purchases, links, s) {
   const seen=new Map(), storedCounts=new Map(), anonymousCounts=new Map(), batchIds=new Map();
   const bump=(map,key)=>map.set(key,(map.get(key)||0)+1);
   function remember(r){
-    if(!r?.bank)return;
+    if(!r?.bank||r.bank.startsWith('fx:'))return;
     seen.set(r.bank,r);
     // Count anonymous rows separately. A known ID must never consume the
     // anonymous match required by another line when the file is re-sorted.
     const identified=r.bank.startsWith('["id",');
-    const natural=identified?(r.bankMatch||keyFor(r.posted,r.type==='income'?-r.fact:r.fact,r.name,r.accountId)):
+    const natural=identified?(r.bankMatch||keyFor(r.posted,r.type==='income'?-localAmount(r):localAmount(r),r.name,r.accountId)):
       r.bank.slice(0,r.bank.lastIndexOf('#'));
-    const key=dayKey(r.posted,r.type==='income'?-r.fact:r.fact,r.name,r.accountId);
+    const key=dayKey(r.posted,r.type==='income'?-localAmount(r):localAmount(r),r.name,r.accountId);
     const bucket=dayKeys.get(key)||{anonymous:0,identified:0};
     bucket[identified?'identified':'anonymous']|=r.posted.endsWith('T00:00')?1:2;
     dayKeys.set(key,bucket);
@@ -340,7 +343,7 @@ export function previewRows(purchases, links, s) {
   let compared=0, reviewOptions=0;
   for (const [index, r] of s.records.entries()) {
     if (!scope.record(r)||r.bank || !['expense', 'extra', 'income'].includes(r.type)) continue;
-    const k=key(r.fact??r.plan,r.type==='income',dayNumber(r.date));
+    const k=key(localAmount(r)??r.plan,r.type==='income',dayNumber(r.date));
     if(!manual.has(k))manual.set(k,[]);
     const entry={index,r};
     manual.get(k).push(entry);
@@ -351,14 +354,15 @@ export function previewRows(purchases, links, s) {
     }
   }
   for (const row of purchases) {
-    const a = links.get(row.mask);
+    const a = links.get(maskKey(row.mask,row.currency))||links.get(row.mask);
     if (!a || !who.includes(a.owner)) throw Error('Для каждого счёта выберите владельца.');
+    if((a.currency||'RUB')!==(row.currency||'RUB'))throw Error('Валюта строки не совпадает с валютой счёта.');
     const type = row.type === 'income' ? 'income' : 'expense';
     const natural = keyFor(row.posted, type === 'income' ? -row.fact : row.fact, row.merchant, a.id);
     const base = row.reference ? JSON.stringify(['id', a.id, row.reference, type]) : natural;
     if(row.reference){
       const prior=seen.get(base+'#1')||batchIds.get(base);
-      if(prior&&prior.fact!==row.fact)
+      if(prior&&localAmount(prior)!==row.fact)
         throw Error('Разные суммы для одного ID операции. Сверьте строки с выпиской.');
       if(prior)continue;
       batchIds.set(base,row);
@@ -410,6 +414,7 @@ export function previewRows(purchases, links, s) {
       history: row.posted.slice(0,16) <= (checks.get(a.id) || s.openingTime) ||
         date < s.openingTime.slice(0,10) || date > end,
     };
+    if(a.currency)convertEntry(record,a.currency,row.rate||a.importRate||s.fxRates?.[a.currency]?.rate);
     if(row.review) record.review=true;
     if(row.interestPart!=null)record.interestPart=row.interestPart;
     const prior=dayKeys.get(dayKey(row.posted,type==='income'?-row.fact:row.fact,record.name,a.id));
@@ -419,17 +424,19 @@ export function previewRows(purchases, links, s) {
   }
   const all=[...new Map([...s.accounts,...links.values()].map(a=>[a.id,a])).values()];
   analyzeMovements(s,all,fresh);
+  matchExchanges(s,fresh,all);
   // Only preselect a one-to-one match. Similar amounts alone are not proof.
   const payoutIds=new Set((s.deposits||[]).flatMap(d=>Object.values(d.receipts||{})));
   const hits=new Map();
   for(const f of fresh){
     if(f.route && f.route.target!=='normal')continue;
     const r=f.record;
+    if(f.merge){hits.set(f.merge,(hits.get(f.merge)||0)+1);continue;}
     const name=merchantKey(r.name);
     const exact=f.existing.filter(({r:x})=>{
       if(!name||merchantKey(x.name)!==name)return false;
       if(plannedSubscription(x))return x.plan===r.fact&&(!!x.accountId||x.date===r.date)&&!r.review&&!f.timeAmbiguous;
-      return x.accountId===r.accountId&&x.date===r.date&&x.fact===r.fact;
+      return x.accountId===r.accountId&&x.date===r.date&&localAmount(x)===localAmount(r);
     });
     if(exact.length===1){
       f.merge='row'+exact[0].index;
@@ -437,7 +444,11 @@ export function previewRows(purchases, links, s) {
     }
   }
   for(const f of fresh){
-    if(f.merge&&hits.get(f.merge)!==1)delete f.merge;
+    if(f.merge&&hits.get(f.merge)!==1){
+      delete f.merge;
+      if(f.record.fx||f.existing.some(x=>x.r.category==='Комиссии'))f.reviewPlan=true;
+    }
+    if(f.record.fx&&!f.merge&&f.existing.some(x=>x.r.accountId===f.record.accountId&&x.r.date===f.record.date))f.reviewPlan=true;
     if(f.route&&f.route.target!=='normal')continue;
     if(!f.merge&&f.existing.some(x=>plannedSubscription(x.r)||payoutIds.has(x.r.id)))f.reviewPlan=true;
   }
@@ -447,9 +458,12 @@ export function previewRows(purchases, links, s) {
 export function commitImport(s, links, fresh, choices, statsOnly = new Set()) {
   const next = structuredClone(s);
   const used = new Set();
+  for(const a of links.values())if(a.currency&&a.importRate){
+    next.fxRates={...next.fxRates,[a.currency]:{rate:a.importRate,date:today()}};
+  }
   for (const account of links.values()) {
     const bound = next.accounts.find((a) => a.id === account.id);
-    if (!bound) next.accounts.push({...account});
+    if (!bound) {const copy={...account};delete copy.importRate;next.accounts.push(copy);}
     else if (bound.owner !== account.owner) setOwner(next, bound.id, account.owner);
   }
   const {consumed,remove}=collectTransfers(next,fresh,choices,statsOnly,cutoffs(next));
@@ -470,6 +484,7 @@ export function commitImport(s, links, fresh, choices, statsOnly = new Set()) {
     next.records[match.index] = {
       ...record,
       id: old.id,
+      ...(old.fx&&old.fx.amount===record.fx?.amount?{fx:old.fx,fact:old.fact}:{}),
       owner: old.ownerOverride?old.owner:record.owner,
       ownerOverride:!!old.ownerOverride,
       comment: old.comment || record.comment || '',

@@ -47,7 +47,8 @@ const mixed=add(add(s,unidentified.slice(0,1)),later.purchases);
 assert.equal(previewRows(unidentified,links,mixed).length,0);
 assert.equal(previewRows([...later.purchases].reverse(),links,mixed).length,0);
 assert.throws(()=>previewRows([{...later.purchases[0],fact:1}],links,next),/ID/);
-assert.throws(()=>read(coffee('5').replace('RUB','USD')),/рублях/);
+assert.equal(read(coffee('5').replace('RUB','USD')).purchases[0].currency,'USD');
+assert.throws(()=>read(coffee('5').replace('RUB','XYZ')),/валюта/);
 const split=convertRows(parseCSV(now+'\t1 200,50\t\tМагазин\n'+now+'\t\t4560\tОплата труда'),
   {mode:'split',mask:'1111',header:0,map:{date:'C1',sum:'C2',credit:'C3',description:'C4'}});
 assert.equal(balances(add(s,split.purchases),now).get(a.id),335950);
@@ -108,3 +109,21 @@ malformed[11]=9;
 await assert.rejects(workbook(new File([malformed],'sample.xlsx')),/архива/);
 await assert.rejects(workbook({name:'sample.xlsx',size:26000000+999999}),/25/);
 console.log('OK signed, split and original formats, date-only rows, cancelled transactions, overlapping files, refunds, family transfers, deposits and input bounds');
+
+{
+  const dollars={...createAccount('Example · USD','1111','me'),currency:'USD'};
+  const wallets=new Map([['1111',a],['1111:USD',dollars]]);
+  const rows=read([coffee('1'),coffee('1').replace('RUB','USD'),coffee('2').replace('RUB','USD')].join('\n')).purchases;
+  const start=normalize({...s,accounts:[...s.accounts,dollars],fxRates:{USD:{rate:'90',date:now}}});
+  const imported=commitImport(start,wallets,previewRows(rows,wallets,start),new Map());
+  assert.equal(balances(imported,now).get(dollars.id),-2162700);
+  imported.fxRates.USD.rate='100';
+  assert.equal(balances(imported,now).get(dollars.id),-2403000);
+  assert.equal(previewRows(rows.reverse(),wallets,imported).length,0);
+  assert.equal(previewRows(rows.map(r=>({...r,reference:''})),wallets,imported).length,0);
+  assert.equal(namedStatement([headers,example,{...example,G:'USD'}]).groups.length,2);
+  const old=rows.map(r=>({...r,posted:offset(now,-10)+'T11:00',reference:'old'+r.reference}));
+  const historical=commitImport(imported,wallets,previewRows(old,wallets,imported),new Map());
+  assert.equal(balances(historical,now).get(dollars.id),-2403000);
+  console.log('OK currency-specific references, identical purchases, missing IDs and historical balances');
+}

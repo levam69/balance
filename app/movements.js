@@ -8,7 +8,7 @@ export function sides(t) {
   if(t.manualId || t.loanId) return legs;
   const r=t.out || t.incoming;
   if(t.from!=null && t.debit) legs.push({id:t.from,date:(t.out||r).date,value:-r.fact});
-  if(t.to && t.credit) legs.push({id:t.to,date:(t.incoming||r).date,value:r.fact});
+  if(t.to && t.credit) legs.push({id:t.to,date:(t.incoming||r).date,value:(t.incoming||r).fact});
   return legs;
 }
 export function checkTransfers(s,accounts,keys){
@@ -17,9 +17,9 @@ export function checkTransfers(s,accounts,keys){
   const ids=new Set();
   for(const t of s.transfers){
     if(!t||typeof t.id!=='string'||!t.id||ids.has(t.id)||(!t.out&&!t.incoming)||
-      !['own','card','loan'].includes(t.kind)||
+      !['own','card','loan','fx'].includes(t.kind)||
       (t.from && !accounts.has(t.from))||(t.to&&!accounts.has(t.to))||
-      (t.to&&t.to===t.from)|| (t.out&&t.incoming&&t.out.fact!==t.incoming.fact))
+      (t.to&&t.to===t.from)|| (t.kind==='fx'?(!t.out||!t.incoming||!t.from||!t.to):(t.out&&t.incoming&&t.out.fact!==t.incoming.fact)))
       throw Error('Проверьте счета и суммы переводов.');
     if((t.refund&&(t.kind!=='own'||t.from!=null||t.out||!t.incoming||t.debit||s.cards.some(c=>c.accountId===t.to)))||
        (t.out && (t.out.type!=='expense'||t.out.accountId!==t.from))||
@@ -105,6 +105,7 @@ export function analyzeMovements(s,accounts,fresh){
   };
   fresh.forEach(({record:r,timeAmbiguous},i)=>{if(!timeAmbiguous)add(r,{i});});
   for(const t of s.transfers||[]){
+    if(t.kind==='fx')continue;
     if(t.manualMove&&t.out){
       manual.add(transferKey(t.out,'out',t.from));
       manual.add(transferKey(t.out,'incoming',t.to));
@@ -124,7 +125,7 @@ export function analyzeMovements(s,accounts,fresh){
     return nearby.filter(({r:b,t})=>{
       if(t && t[leg(r)==='out'?'from':'to'] && t[leg(r)==='out'?'from':'to']!==r.accountId)return false;
       if(t && r.accountId===b.accountId)return false;
-      return pairable(r,b,cards);
+      return !r.fx&&!b.fx&&pairable(r,b,cards);
     });
   });
   const count=new Map();
@@ -147,11 +148,15 @@ export function analyzeMovements(s,accounts,fresh){
       f.route={target:'refund',reason:'Возврат увеличит остаток. Суммы доходов и первоначальных покупок не изменятся.'};
       return;
     }
+    if(r.fx){
+      if(transfer.test(r.name.toLowerCase())||h.own||h.pay||r.review)f.route={target:'skip',reason:'Валютный перевод. Сверьте обе стороны перед загрузкой.'};
+      return;
+    }
     if(h.charge && card && !isIn){r.category='Проценты по кредиту';return;}
     if(h.refund||(!isIn&&card)||/комисси|service fee|transfer fee/.test(text))return;
     const matches=candidates[i];
     const m=matches.length===1&&count.get(matches[0].r.id)===1?matches[0]:null;
-    const sources=isIn?cashAccounts:accounts;
+    const sources=(isIn?cashAccounts:accounts).filter(a=>!a.currency);
     const digits=text.match(/\d{4,}/g);
     const explicit=digits?sources.filter(a=>a.id!==r.accountId&&digits.some(n=>n.endsWith(a.mask)||a.mask.endsWith(n))):[];
     const possible=h.own?sources.filter(a=>a.id!==r.accountId):[];
@@ -245,6 +250,13 @@ export function collectTransfers(s,fresh,choices,statsOnly,checks){
     if(consumed.has(i)||dest==='normal'||dest==='skip')continue;
     const r=take(i);
     const incoming=r.type==='income';
+    if(dest==='fxMatch'){
+      const transfer=s.transfers.find(t=>t.kind==='fx'&&t.id===h.id);
+      if(!transfer?.[h.side]?.bank.startsWith('fx:'))throw Error('Обмен уже сверен.');
+      transfer[h.side]={...r,fact:transfer[h.side].fact,fx:transfer[h.side].fx};
+      consumed.add(i);
+      continue;
+    }
     if(dest==='refund'){
       if(!incoming||s.cards.some(c=>c.accountId===r.accountId))throw Error('Проверьте счёт возврата.');
       s.transfers.push({id:crypto.randomUUID(),kind:'own',refund:true,from:null,to:r.accountId,
@@ -271,11 +283,14 @@ export function collectTransfers(s,fresh,choices,statsOnly,checks){
     const card=s.cards.find(c=>c.accountId===to);
     if(!to||from===to||s.cards.some(c=>c.accountId===from)||(!from&&!card))
       throw Error('Проверьте счета перевода.');
+    const foreign=s.accounts.some(a=>a.currency&&(a.id===from||a.id===to));
+    if(foreign&&(!h?.fx||h.target!==dest||routeChoice(fresh[h.pair],h.pair,choices)!==r.accountId))
+      throw Error('Для обмена нужны обе стороны. Выберите обе строки или исключите их.');
     const legName=leg(r), matched=h && h.target===dest;
     let m=matched&&h.prior?s.transfers.find(t=>t.id===h.prior):null;
     if(m&&m[legName])throw Error('Это движение уже связано. Проверьте совпадение.');
     if(!m){
-      m={id:crypto.randomUUID(),kind:card?'card':'own',from,to};
+      m={id:crypto.randomUUID(),kind:foreign?'fx':card?'card':'own',from,to};
       s.transfers.push(m);
     }
     m[legName]=r;

@@ -1,3 +1,6 @@
+import {bankSource,maskKey,nativeText} from './currency.js';
+import {rawMoney} from './controls.js';
+import {rubles} from './fx.js';
 import {budget} from './budget.js';
 import {routeFields,syncRoutes,selection} from './movementUI.js';
 import { balances } from './wallet.js';
@@ -41,7 +44,7 @@ function accountList(entries, allowKnown) {
         escapeText(accountTitle(account)) +
         '</b><small>' +
         (allowKnown ? 'Остаток ' + money(amounts.get(account.id)) + ' · ' + count + ' записей' :
-          count + ' записей · сумма операций ' + money(total)) +
+          count + ' записей · сумма операций ' + nativeText(total,account.currency)) +
         '</small></div>' +
         choose +
         '</div>'
@@ -129,6 +132,7 @@ export function editImported(id, openForm) {
   const categories = new Set([...Object.keys(mapping), ...state.records.filter(budget(state).record).map(categoryOf)]);
   openForm(
     'Операция из выписки',
+    (r.fx?'<p>'+nativeText(r.fx.amount,account.currency)+' · курс '+escapeText(r.fx.rate)+' ₽</p>':'')+
     '<b>' +
       escapeText(r.name) +
       '</b><p>' +
@@ -176,7 +180,7 @@ export function editImported(id, openForm) {
 
 export function importDialog(openForm, afterImport) {
   const scope=budget(state);
-  const sources = new Set(state.accounts.filter(scope.owned).map((a) => a.source));
+  const sources = new Set(state.accounts.filter(scope.owned).map((a) => a.currency?a.source.slice(0,-6):a.source));
   openForm(
     'Выписка по счетам',
     '<button type="button" class="wide" data-action="historyLog">История изменений и отмена импорта ›</button><h2 class="spaced">1. Файл и формат</h2><p>Выберите готовый шаблон или сопоставьте столбцы файла. Для одного счёта всегда используйте тот же источник. При совпадении масок у разных людей задайте разные источники.</p>' +
@@ -203,8 +207,9 @@ export function importDialog(openForm, afterImport) {
     }
     const groups = new Map();
     for (const p of purchases) {
-      if (!groups.has(p.mask)) groups.set(p.mask, []);
-      groups.get(p.mask).push(p);
+      const key=maskKey(p.mask,p.currency);
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(p);
     }
     if(groups.size>256)throw Error('Слишком много счетов. Проверьте столбец номера счёта или разделите файл.');
     function assign() {
@@ -212,16 +217,22 @@ export function importDialog(openForm, afterImport) {
         preview.textContent = 'Укажите название источника.';
         return;
       }
-      const entries = [...groups].map(([mask, rows]) => {
+      if([...groups.values()].some(([r])=>bankSource(source.value,r.currency).length>60)){
+        preview.textContent='Сократите название банка до 54 символов.';return;
+      }
+      const entries = [...groups].map(([binding, rows]) => {
+        const {mask,currency}=rows[0];
+        const bank=bankSource(source.value,currency);
+        const make=(owner,alias)=>({...createAccount(bank,mask,owner,alias),...(currency?{currency}:{})});
         if(bindings){
-          const b=bindings.get(mask);
-          return {account:b.account||createAccount(source.value,mask,b.owner,b.alias),count:rows.length,total:sumRows(rows),matches:[]};
+          const b=bindings.get(binding);
+          return {account:b.account||make(b.owner,b.alias),count:rows.length,total:sumRows(rows),matches:[]};
         }
-        const key = sourceKey(source.value, mask);
+        const key = sourceKey(bank, mask);
         const saved = state.accounts.find((a) => sourceKey(a.source, a.mask) === key);
         return {
-          account: saved || createAccount(source.value, mask, ''),
-          matches:saved?[]:state.accounts.filter(a=>scope.owned(a)&&Math.min(a.mask.length,mask.length)>=4 &&
+          account: saved || make(''),
+          matches:saved?[]:state.accounts.filter(a=>scope.owned(a)&&a.currency===currency&&Math.min(a.mask.length,mask.length)>=4 &&
             (a.mask.endsWith(mask)||mask.endsWith(a.mask))&&!(groups.has(a.mask)&&mask!==a.mask)),
           count: rows.length,
           total: sumRows(rows),
@@ -233,8 +244,14 @@ export function importDialog(openForm, afterImport) {
         preview.textContent='В файле есть счёт второго участника или общий счёт. Переключитесь на «Семейный» и загрузите файл там, чтобы не создавать дубликаты.';
         return;
       }
+      const codes=[...new Set(purchases.map(p=>p.currency).filter(Boolean))];
+      const rates=codes.map(code=>{
+        const current=state.fxRates?.[code]?.rate;
+        const suggested=current||purchases.find(r=>r.currency===code&&r.rate)?.rate||'';
+        return field('Курс '+code+' в ₽ для строк без курса','<input class="unitInput" inputmode="decimal" name="fx_'+code+'" value="'+suggested+'" '+(current?'readonly':'')+'>');
+      }).join('');
       preview.innerHTML =
-        '<h2>2. Счета и владельцы</h2>'+accountList(entries, false) +
+        '<h2>2. Счета и владельцы</h2>'+accountList(entries, false) +rates+
         '<p>Проверьте найденные счета. При совпадении последних цифр можно выбрать уже добавленную карту. Создавайте новый счёт, только если его ещё нет в списке.</p><div id="matches"></div>';
       wireBatch(preview);
       preview.scrollIntoView({block:'nearest'});
@@ -242,22 +259,30 @@ export function importDialog(openForm, afterImport) {
         const links = new Map();
         const matches = $('matches');
         for (const [i, { account }] of entries.entries()) {
+          const binding=maskKey(account.mask,account.currency);
           const owner = account.owner || form.elements['assign' + i].value;
           if(owner.startsWith('use:')){
             const saved=entries[i].matches.find(a=>'use:'+a.id===owner);
             if(!saved||[...links.values()].some(a=>a.id===saved.id)){
               matches.textContent='Выберите отдельный счёт для каждого номера выписки.';return;
             }
-            links.set(account.mask,saved);continue;
+            links.set(binding,saved);continue;
           }
           if (!owner) {
             matches.textContent = 'Для каждого нового счёта выберите владельца.';
             return;
           }
-          links.set(account.mask, { ...account, owner });
+          links.set(binding, { ...account, owner });
         }
         let fresh;
-        try { fresh = previewRows(purchases, links, state); }
+        try {
+          for(const [key,a] of links)if(a.currency){
+            const rate=rawMoney(form.elements['fx_'+a.currency].value);
+            if(!rate)throw Error('Укажите курс '+a.currency+' для оценки счёта.');
+            rubles(100,rate);
+            links.set(key,{...a,importRate:rate});
+          }
+          fresh = previewRows(purchases, links, state); }
         catch(err){ matches.textContent=err.message; return; }
         matches.innerHTML =
           '<h2>3. Проверьте результат</h2><div class="summary">Новые операции: ' +
@@ -286,6 +311,7 @@ export function importDialog(openForm, afterImport) {
               : '',
           )
           .join('');
+        const codesById=new Map([...links.values()].map(a=>[a.id,a.currency]));
         const pairs = fresh
           .map(({ existing, record, merge, reviewPlan }, i) => {
             if (!existing.length) return '';
@@ -299,7 +325,7 @@ export function importDialog(openForm, afterImport) {
               escapeText(
                 record.date + ' · ' + record.name + ' · ' + money(record.fact) + ' · ' + person(record),
               ),
-              select('merge' + i, { ...(reviewPlan?{'':record.type==='income'?'Сверьте проценты перед импортом':'Сверьте подписку перед импортом'}:{}),new: 'Отдельная операция', ...choices }, merge||(reviewPlan?'':'new')),
+              select('merge' + i, { ...(reviewPlan?{'':record.fx?'Сверьте валютную операцию':record.type==='income'?'Сверьте проценты перед импортом':'Сверьте совпадение перед импортом'}:{}),new: 'Отдельная операция', ...choices }, merge||(reviewPlan?'':'new')),
             );
           })
           .join('');
@@ -333,7 +359,7 @@ export function importDialog(openForm, afterImport) {
                 (r.history ? ' · только статистика' : '') +
                 ' · ' +
                 (r.type === 'income' ? '+' : '−') +
-                money(r.fact) +
+                (r.fx?nativeText(r.fx.amount,codesById.get(r.accountId))+' · ':'')+money(r.fact) +
                 '</span></label>',
             )
             .join('') +
@@ -375,6 +401,7 @@ export function importDialog(openForm, afterImport) {
           }
         };
       }
+      for(const code of codes)form.elements['fx_'+code].oninput=show;
       preview.querySelector('.bindings').addEventListener('change', (e) => {
         if (e.target.tagName === 'SELECT') show();
       });

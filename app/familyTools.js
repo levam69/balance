@@ -29,7 +29,7 @@ export function personSummary(open,current='partner'){
 }
 export function moveMoney(open){
   const amounts=balances(state,today());
-  const accounts=state.accounts.filter(a=>!byAccount(a.id));
+  const accounts=state.accounts.filter(a=>!a.currency&&!byAccount(a.id));
   if(accounts.length<2)return open('Перевод','<p>Для перевода нужны два некредитных счёта.</p><button type="button" class="wide" data-action="addAccount">Добавить счёт ›</button>');
   const options=Object.fromEntries(accounts.map(a=>[a.id,accountTitle(a)+' · '+people()[a.owner]+' · '+money(amounts.get(a.id))]));
   const from=accounts.find(a=>a.owner==='me')||accounts[0];

@@ -1,3 +1,5 @@
+import {currencyCode} from './currency.js';
+import {rubles} from './fx.js';
 import { bankDate, MAX_ROWS, MAX_COLUMNS, MAX_CELLS, MAX_TEXT } from './xlsx.js';
 import { validDate, pad, amountOk } from './core.js';
 export function parseCSV(raw, separator = 'auto') {
@@ -71,7 +73,7 @@ function amount(s) {
     v = v.replaceAll(sep, '');
   }
   v = v.replace(',', '.');
-  if (!/^[+-]?\d+(?:\.\d{1,2})?$/.test(v)) throw Error('Нужна сумма в рублях без лишних знаков.');
+  if (!/^[+-]?\d+(?:\.\d{1,2})?$/.test(v)) throw Error('Нужна сумма с точностью до двух знаков после запятой.');
   const result = Math.round(Number(v) * 100);
   if (!amountOk(Math.abs(result))) throw Error('Слишком большая сумма.');
   return result;
@@ -92,7 +94,8 @@ export const fields = {
   account: 'Счёт или карта',
   direction: 'Тип операции',
   status: 'Статус',
-  currency: 'Валюта',
+  currency: 'Валюта счёта',
+  rate:'Курс операции, ₽ за единицу',
   reference: 'ID операции',
   interest: 'Из платежа в проценты, ₽',
   principal: 'Из платежа в основной долг, ₽',
@@ -127,8 +130,9 @@ export function convertRows(rows, profile) {
         excluded++;
         continue;
       }
-      if (map.currency && !['rub', 'rur', '₽', 'руб', 'руб.', '643'].includes(norm(get('currency'))))
-        throw Error('Требуется сумма в рублях.');
+      const currency=map.currency?currencyCode(get('currency')):'RUB';
+      const rate=get('rate').replace(/\s/g,'').replace(',','.');
+      if(rate&&currency!=='RUB')rubles(100,rate);
       let value = amount(get('sum')),
         type = 'expense';
       if (mode === 'split') {
@@ -171,6 +175,7 @@ export function convertRows(rows, profile) {
         throw Error('Проценты и основной долг не совпадают с суммой платежа.');
       const split=interest||principal||((interest===0||principal===0)&&/погаш|кредит/i.test(merchant));
       purchases.push({
+        ...(currency!=='RUB'?{currency,...(rate?{rate}:{})}:{}),
         ...(split?{interestPart:interest??(fact-principal)}:{}),
         type,
         posted,

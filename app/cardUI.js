@@ -1,3 +1,7 @@
+import {currencies} from './portfolio.js';
+import {bankSource,nativeText} from './currency.js';
+import {currencyBalances,rubles} from './fx.js';
+import {rawMoney} from './controls.js';
 import {budget} from './budget.js';
 import { $,state,people,person,today,money,accountTitle,escapeText as esc,sourceKey,setOwner,offset,dateText } from './core.js';
 import { field,setCash,cashField,form,select,cents,dateField } from './controls.js';
@@ -22,14 +26,16 @@ export function cardLine(c) {
     (n?'<button type="button" class="wide" data-action="payCard" data-id="'+i+'">Внести платёж</button>':'')+'</div>';
 }
 export function accountsView(openForm){
+  const foreign=currencyBalances(state,today());
   const cash=balances(state,today()),scope=budget(state);
   openForm(scope.family?'Счета семьи':'Мои счета',
     '<div class="walletTools"><button type="button" class="primary" data-action="addAccount">＋ Счёт</button>'+
-    '<button type="button" data-action="balance">Изменить остатки</button></div>'+
+    '<button type="button" data-action="balance">Изменить остатки</button><button type="button" data-action="exchange">Обмен валют</button></div>'+
+    [...new Set([...foreign].filter(([id])=>scope.account(id)).map(([,v])=>v.currency))].map(code=>'<button type="button" data-action="editRate" data-id="'+code+'">Курс '+code+' · '+esc(state.fxRates[code].rate)+' ₽</button>').join('')+
     (state.accounts.some(scope.owned)?'<p>Нажмите на счёт, чтобы изменить название или тип.</p>':'<p>Добавьте счёт вручную или загрузите выписку.</p>')+
     state.accounts.map((a,i)=>!scope.owned(a)?'':byAccount(a.id)?cardLine(byAccount(a.id)):
       '<button type="button" class="line" data-action="editAccount" data-id="'+i+'"><div>'+esc(accountTitle(a))+
-      '<small>'+esc(person(a))+' · дебетовый счёт</small></div><b>'+money(cash.get(a.id))+' ›</b></button>').join('')+
+      '<small>'+esc(person(a))+' · '+(a.currency?nativeText(foreign.get(a.id).amount,a.currency):'дебетовый счёт')+'</small></div><b>'+money(cash.get(a.id))+' ›</b></button>').join('')+
     (state.familyEnabled&&state.accounts.length?'<button type="button" class="wide" data-action="assignOwners">Владельцы счетов</button>':''));
 }
 
@@ -55,6 +61,8 @@ export function editAccount(i,openForm,after) {
       field('Цвет',select('color',{'':'Авто',blue:'Синий',rose:'Бордовый',gold:'Золотой',pine:'Зелёный'},state.accountLooks?.[a?.id]?.color||''))+
       field('Значок',select('icon',{'':'Карта','★':'★','◆':'◆','₽':'₽','♥':'♥'},state.accountLooks?.[a?.id]?.icon||''))+'</div></details>'+
     (current?'<p>Кредитная карта · '+esc(current.name)+'</p>':field('Тип счёта',select('accountType',{cash:'Свои деньги',credit:'Кредитная карта'},'cash')))+
+    (!a?field('Валюта счёта',select('currency',Object.fromEntries(currencies.map(x=>[x,x])),'RUB'))+
+      field('Курс за единицу, ₽','<input name="accountRate" inputmode="decimal" class="unitInput" maxlength="24" required>'):'')+
     '<div id="cardFields"><small>Из выписки нужны лимит, долг и ближайший минимум. Начисленные проценты уже входят в долг.</small>'+
     (current?'':(Object.keys(options).length>1?field('Если долг уже добавлен, выберите его',select('link',options,'new')):'<input type="hidden" name="link" value="new">'))+
     '<div class="pair">'+field('Лимит, ₽',cashField('cardLimit',current?.limit))+
@@ -77,10 +85,21 @@ export function editAccount(i,openForm,after) {
     v=>{
       const account=a||createAccount(v.source,v.mask,v.owner,v.alias);
       const alias=v.alias.trim();
+      if(!a&&v.currency&&v.currency!=='RUB'){
+        account.currency=v.currency;
+        account.source=bankSource(account.source,v.currency);
+        if(account.source.length>60){alert('Сократите название банка до 54 символов.');return false;}
+      }
       if(!account.source||(!a&&state.accounts.some(x=>sourceKey(x.source,x.mask)===sourceKey(account.source,account.mask)))){
         alert('Проверьте банк и последние цифры. Такой счёт уже может существовать.');return false;
       }
       const credit=current||v.accountType==='credit';
+      if(credit&&account.currency){alert('Для кредитной карты нужен отдельный рублёвый счёт.');return false;}
+      if(!a&&account.currency&&!state.fxRates?.[account.currency]){
+        const rate=rawMoney(v.accountRate);
+        try{rubles(100,rate);}catch(err){alert(err.message);return false;}
+        state.fxRates={...state.fxRates,[account.currency]:{rate,date:today()}};
+      }
       if(credit){
         if(state.salary?.account===account.id||state.partnerSalary?.account===account.id){alert('Сначала измените счёт для зарплаты в профиле.');return false;}
         const loan=current?g:gs[v.link];
@@ -143,6 +162,10 @@ export function editAccount(i,openForm,after) {
   const e=form.elements;
   function refresh(ev){
     const show=current||e.accountType.value==='credit';
+    if(!a){
+      e.currency.parentNode.hidden=e.currency.disabled=!!show;
+      e.accountRate.parentNode.hidden=e.accountRate.disabled=!!show||e.currency.value==='RUB'||!!state.fxRates?.[e.currency.value];
+    }
     $('cardFields').hidden=!show;
     $('heading').textContent=show?(a?'Настройки кредитной карты':'Новая кредитная карта'):(a?'Настройки счёта':'Новый счёт');
     if(!a)form.querySelector('[type=submit]').textContent=show?'Добавить карту':'Добавить счёт';
@@ -171,7 +194,7 @@ export function editAccount(i,openForm,after) {
 }
 export function paymentSource(owner,cash=balances(state,today())){
   const scope=budget(state);
-  const own=state.accounts.filter(a=>scope.owned(a)&&a.owner===owner&&!byAccount(a.id));
+  const own=state.accounts.filter(a=>scope.owned(a)&&a.owner===owner&&!a.currency&&!byAccount(a.id));
   return own.find(a=>a.id===state.preferredAccount)?.id||
     own.sort((a,b)=>cash.get(b.id)-cash.get(a.id))[0]?.id||'';
 }
@@ -180,7 +203,7 @@ export function payCard(index,openForm){
   const parts=cardBreakdown(c),owing=parts.total;
   const cash=balances(state,today());
   const sources={'':'Без привязки к счёту · '+money(cash.get(''))};
-  for(const a of state.accounts.filter(budget(state).owned)) if(!byAccount(a.id)) sources[a.id]=accountTitle(a)+' · '+money(cash.get(a.id));
+  for(const a of state.accounts.filter(budget(state).owned)) if(!a.currency&&!byAccount(a.id)) sources[a.id]=accountTitle(a)+' · '+money(cash.get(a.id));
   const pending=state.records.filter(r=>!r.history && r.type==='loan' && linked(r)===c && r.plan>(r.fact||0)).sort((a,b)=>a.date.localeCompare(b.date))[0];
   const rest=pending?pending.plan-(pending.fact||0):0;
   openForm('Платёж по кредитке',

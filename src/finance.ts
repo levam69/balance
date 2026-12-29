@@ -1,3 +1,4 @@
+import {currencyBalances} from './fx.js';
 import type {Ledger,Projection,Scenario,Mix} from './model.js';
 import {estimate} from './savings.js';
 import {unusedWeek} from './week.js';
@@ -162,6 +163,11 @@ export function run(
     if (byAccount(c.id) || date > now || !days[date]) continue;
     adjusted += c.delta;
     days[date].adjustment = (days[date].adjustment || 0) + c.delta;
+  }
+  for(const [id,x] of currencyBalances(state,now,records)){
+    if(!scope.account(id)||!x.adjustment)continue;
+    adjusted+=x.adjustment;
+    days[now].adjustment=(days[now].adjustment||0)+x.adjustment;
   }
   let moved=0;
   for(const t of state.transfers||[]) for(const side of sides(t)){

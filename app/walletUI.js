@@ -1,3 +1,4 @@
+import {currencyBalances,rubles} from './fx.js';
 import {budget} from './budget.js';
 import { $, state, today, dateText, money, person, people, escapeText as esc, accountTitle } from './core.js';
 import { balances, stamp, cutoffs } from './wallet.js';
@@ -13,6 +14,7 @@ export function accountOptions(all=false) {
 export function walletDialog(f,openForm) {
   const now = today(), loose={}, amounts = balances(state,now,loose), dates = cutoffs(state);
   const scope=budget(state);
+  const foreign=currencyBalances(state,now);
   const accounts = state.accounts.filter(a=>scope.owned(a)&&!byAccount(a.id));
   const owners=scope.family?Object.keys(people()):['me'];
   const looseName=owner=>owner==='me'?'loose':'loose_'+owner;
@@ -21,11 +23,11 @@ export function walletDialog(f,openForm) {
     '<label class="walletLine"><span>'+esc(title)+'<small>'+esc(sub)+'</small></span>'+signed(name,n)+'</label>';
   const accountRows = accounts.map((a,i)=>{
     const at = dates.get(a.id);
-    return moneyInput('acct'+i,accountTitle(a),person(a)+(at?' · сверено '+dateText(at.slice(0,10)):' · без сверки'),amounts.get(a.id));
+    return moneyInput('acct'+i,accountTitle(a),person(a)+(at?' · сверено '+dateText(at.slice(0,10)):' · без сверки'),foreign.get(a.id)?.amount??amounts.get(a.id));
   }).join('');
   openForm('Остатки на счетах',
     '<div class="summary walletTotal" role="status" id="walletTotal"></div>' +
-    '<p>Введите суммы на сегодня, в рублях. Вклады и доступный кредитный лимит сюда не входят.</p>' +
+    '<p>Введите суммы на сегодня в валюте каждого счёта. Вклады и доступный кредитный лимит сюда не входят.</p>' +
     state.cards.filter(scope.owned).map(cardLine).join('') + accountRows +
     (first ? '<label class="remember"><input type="checkbox" name="allocate" checked>Распределять мои деньги без привязки по личным счетам</label>' : '') +
     owners.map(owner=>moneyInput(looseName(owner),'Без привязки к счёту',scope.family?person({owner}):'Наличные и остальные деньги',loose[owner])).join('') +
@@ -36,12 +38,18 @@ export function walletDialog(f,openForm) {
       if (today() !== now) { alert('Дата изменилась. Откройте остатки заново.'); return false; }
       const at = stamp();
       const changes = read();
-      for (const c of changes) if (c.delta || touched.has(c.id))
+      for (const c of changes) if (c.delta || c.nativeDelta || touched.has(c.id))
         state.walletChecks.push({...c,at});
     }, 'Сохранить остатки');
   const e = form.elements, touched = new Set();
   function read() {
-    const list = accounts.map((a,i)=>({id:a.id, delta:cents(e['acct'+i].value)-amounts.get(a.id)}));
+    const list = accounts.map((a,i)=>{
+      const entered=cents(e['acct'+i].value);
+      const fx=foreign.get(a.id);
+      if(!fx)return {id:a.id,delta:entered-amounts.get(a.id)};
+      const value=Number.isSafeInteger(entered)?entered:fx.amount;
+      return {id:a.id,nativeDelta:value-fx.amount,delta:rubles(value,state.fxRates[a.currency].rate)-amounts.get(a.id)};
+    });
     const change = list.reduce((sum,c,i)=>sum+(accounts[i].owner==='me'?c.delta:0),0);
     if (e.allocate?.checked) setCash(e.loose,Math.max(0,loose.me-change));
     for(const owner of owners)list.push({id:'',owner,delta:cents(e[looseName(owner)].value)-loose[owner]});

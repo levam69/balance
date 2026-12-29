@@ -18,7 +18,8 @@ const names = {
   reference: /^(?:id операции|идентификатор операции|transaction id|operation id)$/i,
   status: /статус|состояние|status/i,
   direction: /тип операции|^type/i,
-  currency: /^валюта$|currency/i,
+  currency: /^(валюта( сч[её]та)?|account currency|currency)$/i,
+  rate:/^(курс( операции)?|exchange rate|rate)$/i,
 };
 const read = (n) => form.elements.namedItem(n)?.value.trim() || '';
 export function setupMapping(source, display) {
@@ -195,7 +196,7 @@ export function setupMapping(source, display) {
         input('exclude', t.exclude ?? ''),
       ) +
       (/перевод|кредит|transfer|погаш/i.test(t.exclude||'')?'<p>Этот шаблон исключает часть переводов или платежей. Чтобы распознавать их, уберите исключения из списка выше. <button type="button" id="allowMoves">Включить переводы и погашения</button></p>':'')+
-      '<p>Выберите сумму в рублях. Если указан столбец статуса, известные статусы отмены, отказа и ожидания исключаются. Укажите допустимые статусы для своего банка. Строки без времени относятся к 00:00. Для повторных выписок укажите ID операции, если он есть.</p>' +
+      '<p>Выберите сумму и валюту счёта. Без столбца валюты используется RUB. Курс — рублей за единицу на дату операции. Если столбца курса нет, укажите общий курс при проверке. Если указан столбец статуса, известные статусы отмены, отказа и ожидания исключаются. Укажите допустимые статусы для своего банка. Строки без времени относятся к 00:00. Для повторных выписок укажите ID операции, если он есть.</p>' +
       '<div class="loanTools"><button type="button" class="primary" id="mapTest">Проверить строки</button><button type="button" id="saveMap">Сохранить шаблон</button>' +
       (t.name ? '<button type="button" class="danger" id="deleteMap">Удалить шаблон</button>' : '') +
       '</div>';
@@ -224,7 +225,8 @@ export function setupMapping(source, display) {
         '<h3>Поля и пример первой операции</h3><div class="loanFields">' +
         Object.entries(fields)
           .map(([k, label]) => {
-            let key = cols.find((c) => names[k]?.test(header[c] || '')) || '';
+            const preferred=k==='currency'?/^(валюта сч[её]та|account currency)$/i:k==='sum'?/^(сумма в валюте сч[её]та|account amount)$/i:null;
+            let key = (preferred&&cols.find(c=>preferred.test(header[c])))||cols.find((c) => names[k]?.test(header[c] || '')) || '';
             if (useSaved && t.map) {
               key = t.map[k] || '';
               if (key && number && t.headers[k] !== header[key]) {

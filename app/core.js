@@ -115,7 +115,7 @@ function categoryOf(r) {
   return 'Прочее';
 }
 function accountTitle(a) {
-  return (a.alias || a.source) + ' •• ' + a.mask;
+  return (a.alias || a.source) + ' •• ' + a.mask+(a.currency&&a.alias&&a.alias!==a.currency?' · '+a.currency:'');
 }
 const sourceKey = (source, mask) => JSON.stringify([source.trim().toLowerCase(), mask]);
 function setOwner(s, id, owner) {

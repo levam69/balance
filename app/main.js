@@ -1,3 +1,5 @@
+import {exchange} from './exchangeUI.js';
+import {convertEntry} from './currency.js';
 import {drawPortfolio,editHolding,editRate} from './portfolioUI.js';
 import { $,
   parse,
@@ -533,7 +535,7 @@ function edit(id, kind = 'expense', template=null, planOnly=false) {
     ownAccounts.length===1?ownAccounts[0].id:'';
   const fixedOwner=state.familyEnabled && kind==='expense' && state.purchaseOwner && state.purchaseOwner!=='account'?state.purchaseOwner:null;
   const r = existing || (template?{
-    date:today(),type:kind,name:template.name,plan:null,fact:template.fact,
+    date:today(),type:kind,name:template.name,plan:null,fact:template.fx?.amount??template.fact,
     accountId:template.accountId||'',owner:template.owner||'me',category:template.category||''
   }:{
     date: planOnly || screen !== 'home' || brief || selected < earliest ? today() : selected,
@@ -561,6 +563,13 @@ function edit(id, kind = 'expense', template=null, planOnly=false) {
       plan: cents(v.plan),
       fact: v.fact === '' ? null : cents(v.fact),
     };
+    const code=state.accounts.find(a=>a.id===item.accountId)?.currency;
+    if(code){
+      if(item.type==='loan'||item.plan||v.repeat)return {error:'Для валютного счёта укажите фактическую покупку или пополнение. Планы и кредиты ведутся в рублях.'};
+      try{convertEntry(item,code,existing?.accountId===item.accountId&&existing.fx?existing.fx.rate:state.fxRates[code].rate);}
+      catch(err){return {error:err.message};}
+    }
+    if(!code&&existing?.fx)item.fx=null;
     if(existing?.seriesId)item.seriesId=existing.seriesId;
     let records=state.records.slice(),repeats=0;
     if(v.repeat&&item.type!=='loan'){
@@ -589,7 +598,7 @@ function edit(id, kind = 'expense', template=null, planOnly=false) {
   openForm(
     existing ? 'Изменить операцию' : kind === 'income' ? 'Пополнение' : 'Новая операция',
     (existing?'<div class="pair">':'<div id="amountMode"><nav class="tabs"><button type="button" id="actualMode">'+(kind==='income'?'Получено':'Потрачено')+'</button><button type="button" id="plannedMode">Запланировано</button></nav>')+
-      field('Сумма, ₽', cashField('fact', r.fact, false)) +
+      field('Сумма, ₽', cashField('fact', r.fx?.amount??r.fact, false)) +
       field(existing?'План, если нужно, ₽':'Сумма плана, ₽', cashField('plan', r.plan, false)) + '</div>'+
     (existing?.type==='loan' && linked(existing) ? field('Из платежа в проценты, ₽',cashField('exactInterest',state.interestOverrides?.[existing.id],false)) : existing?.type==='loan' ?
       '<div class="summary" id="loanSplit"></div><details><summary>Уточнить проценты по выписке</summary>'+
@@ -692,6 +701,8 @@ function edit(id, kind = 'expense', template=null, planOnly=false) {
   const preview = () => {
     const v = Object.fromEntries(new FormData(form));
     const box = $('impactPreview');
+    const code=state.accounts.find(a=>a.id===v.walletAccount)?.currency;
+    form.elements.fact.parentNode.firstChild.textContent='Сумма, '+(code||'₽');
     if($('loanSplit')){
       const g=groups().find(x=>x.rows.includes(existing));
       const amount=cents(v.fact || v.plan);
@@ -745,6 +756,7 @@ function edit(id, kind = 'expense', template=null, planOnly=false) {
     }
     const nextCard=card && f.pending.find(x=>linked(rowsForPreview[x.index])===card);
     box.innerHTML =
+      (code&&item?.fact?'<p>В бюджете · '+money(item.fact)+'</p>':'')+
       (repeats?'<p>Повторов после первой даты · '+repeats+'. Лимит рассчитан до '+dateText(until,true)+'.</p>':'')+
       '<div class="row"><small>Свои деньги</small><b>'+money(forecast.actual)+' → '+money(f.actual)+'</b></div>'+
       (card && v.fact?'<p>Покупка увеличит долг. Со своих счетов сейчас спишется 0 ₽.</p>'+
@@ -1095,6 +1107,7 @@ document.addEventListener('click', async (e) => {
     case 'slice':
       analytics.focusCategory(button.dataset.kind, Number(id));
       return;
+    case 'exchange': exchange(openForm);return;
     case 'accounts':
       accountsView(openForm);
       return;

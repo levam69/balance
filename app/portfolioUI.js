@@ -1,3 +1,4 @@
+import {balances} from './wallet.js';
 import {$,state,person,people,masked,money,today,dateText,escapeText as esc} from './core.js';
 import {form,field,select,cashField,cents,groupMoney,rawMoney} from './controls.js';
 import {portfolio,kinds,currencies,valuation,validatePortfolio} from './portfolio.js';
@@ -39,7 +40,7 @@ export function drawPortfolio(capital){
 export function editRate(code,open){
   const old=state.fxRates[code];
   open('Курс '+code,field('Рублей за 1 '+code,numeric('rate',old.rate))+
-    '<p>Курс изменится для всех активов в '+code+', включая семейные. Прошлые месяцы сохранят прежние оценки.</p>'+
+    '<p>Курс изменится для счетов и активов в '+code+', включая семейные. Прошлые месяцы сохранят прежние оценки.</p>'+
     '<div class="summary" id="rateResult" role="status"></div>',v=>{
       const rates=update(v.rate);
       if(!rates)return false;
@@ -50,7 +51,7 @@ export function editRate(code,open){
     try{
       const draft={...state,fxRates:rates};
       validatePortfolio(draft);
-      $('rateResult').textContent='Имущество после пересчёта · '+money(portfolio(draft).total);
+      $('rateResult').textContent='На счетах и наличными · '+money([...balances(draft,today()).values()].reduce((a,b)=>a+b,0))+' · Имущество · '+money(portfolio(draft).total);
       return rates;
     }catch(e){$('rateResult').textContent=e.message;}
   }

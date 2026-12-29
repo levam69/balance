@@ -1,3 +1,4 @@
+import {nativeText} from './currency.js';
 import {budget} from './budget.js';
 import { $, state, accountTitle, escapeText as esc, money, dateText } from './core.js';
 import {form,field,select,modal} from './controls.js';
@@ -17,8 +18,10 @@ export function movementLine(t){
   const c=budget(state).account(t.to)&&byAccount(t.to);
   const split=c&&cardBreakdown(c).splits.get(t.manualId||t.id);
   const loan=t.kind==='loan'&&state.records.find(x=>x.id===(t.loanId||t.manualId));
-  const label=t.refund?'Возврат покупки':loan?'Платёж · '+esc(loan.name):t.kind==='card'?'Погашение кредитки':'Между счетами';
-  return '<div class="movement"><div class="row"><b>'+label+'</b><b>'+money(r.fact)+'</b></div>'+
+  const label=t.kind==='fx'?'Обмен валют':t.refund?'Возврат покупки':loan?'Платёж · '+esc(loan.name):t.kind==='card'?'Погашение кредитки':'Между счетами';
+  const leg=row=>row.fx?nativeText(row.fx.amount,state.accounts.find(a=>a.id===row.accountId)?.currency):money(row.fact);
+  const amount=t.kind==='fx'?leg(t.out)+' → '+leg(t.incoming):money(r.fact);
+  return '<div class="movement"><div class="row"><b>'+label+'</b><b>'+amount+'</b></div>'+
     '<small>'+dateText(movementDate(t),true)+' · '+esc(title(t.from))+(loan?'':' → '+esc(title(t.to)))+'</small>'+
     (split?'<small>В основной долг '+money(split.principal)+' · проценты '+money(split.interest)+'</small>':'')+
     '<small>'+(t.manualMove?(t.settlement?'Ручной перевод · учтён во взаиморасчётах':'Ручной перевод'):t.manualId?'Совпало с ручным платежом':!t.credit&&!t.debit?'Только история':
@@ -34,14 +37,16 @@ export function routeFields(fresh,links){
     if(!h)return '';
     const incoming=r.type==='income';
     const options={normal:incoming?'Обычное зачисление':'Обычный расход',skip:'Пропустить'};
+    if(h.target==='fxMatch')options.fxMatch='Уже записанный обмен';
     if(incoming&&!byAccount(r.accountId)) options.refund='Возврат покупки';
     if(incoming && byAccount(r.accountId)) options.external='Погашение · только зачисление';
     for(const a of accounts) {
+      if((r.fx||a.currency)&&(!h.fx||a.id!==h.target))continue;
       if(a.id===r.accountId||incoming&&byAccount(a.id))continue;
       options[a.id]=(incoming?(byAccount(r.accountId)?'Погашение со счёта ':'Перевод со счёта '):
         (byAccount(a.id)?'Погашение кредитки ':'Перевод на счёт '))+accountTitle(a);
     }
-    if(!incoming) targets.forEach((g,j)=>{
+    if(!incoming&&!r.fx) targets.forEach((g,j)=>{
       if(scope.owned(g)&&!state.cards.some(c=>c.name===g.name&&c.owner===g.owner)) options['loan:'+j]='Кредит · '+g.name;
     });
     const card=byAccount(incoming?r.accountId:h.target);
@@ -81,6 +86,7 @@ export function selection(fresh,fields) {
     const dest=routeChoice(f,i,fields);
     if(dest==='skip')continue;
     count++;
+    if(dest==='fxMatch')continue;
     if(dest==='refund'){refunds+=f.record.fact;continue;}
     if(dest!=='normal'){
       if(paired.has(i))continue;

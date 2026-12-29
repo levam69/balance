@@ -1,3 +1,4 @@
+import {currencyCode,maskKey,bankSource} from './currency.js';
 import {convertRows} from './mapping.js';
 import {budget} from './budget.js';
 import {people,who,sourceKey,accountTitle,escapeText as esc,person} from './core.js';
@@ -17,8 +18,9 @@ export function namedStatement(rows){
     if(mark!=='ок'&&mark!=='ok'){excluded++;continue;}
     const alias=String(row[name]||'').trim();
     if(!alias||alias.length>60)throw Error('Проверьте имя счёта в строке '+(i+1));
-    const key=norm(alias);
-    if(!groups.has(key))groups.set(key,{alias,cards:new Map(),rows:[]});
+    const code=currencyCode(row[currency]);
+    const key=maskKey(norm(alias),code);
+    if(!groups.has(key))groups.set(key,{alias,currency:code==='RUB'?undefined:code,cards:new Map(),rows:[]});
     const group=groups.get(key);
     const last=String(row[card]||'').replace(/\D/g,'').slice(-4);
     if(last.length===4)group.cards.set(last,(group.cards.get(last)||0)+1);
@@ -41,25 +43,25 @@ export function chooseNamed(doc,s,source,host,preview,display){
     preview.replaceChildren();
     source.oninput=paint;
     const choices=doc.groups.map(g=>{
-      const binding=(s.statementNames||[]).find(b=>b.key===sourceKey(source.value,norm(g.alias)));
+      const binding=(s.statementNames||[]).find(b=>b.key===sourceKey(bankSource(source.value,g.currency),norm(g.alias)));
       const known=s.accounts.find(a=>a.id===binding?.id);
       const cards=[...g.cards].sort((a,b)=>b[1]-a[1]).map(([mask])=>mask);
-      const candidates=s.accounts.filter(a=>cards.includes(a.mask.slice(-4))&&norm(a.source)===norm(source.value));
+      const candidates=s.accounts.filter(a=>cards.includes(a.mask.slice(-4))&&norm(a.source)===norm(bankSource(source.value,g.currency)));
       const saved=known||(candidates.length===1?candidates[0]:null);
       const hidden=saved&&!scope.owned(saved);
       const shared=/совместн|общий счет/.test(norm(g.alias));
       return {...g,cards,saved,hidden,shared};
     });
     host.innerHTML='<h3>Счета из выписки</h3><p>Карты объединены по имени счёта. Выберите уже добавленные счета и кредитки. Возможные кредитки без привязки пропускаются. Сначала создайте кредитку в «Счетах» или выберите другой тип. Для общих денег откройте семейный бюджет.</p>'+
-      '<p>Загружено строк со статусом ОК · '+choices.reduce((n,g)=>n+g.rows.length,0)+'. Пропущено · '+doc.excluded+'. Суммы в рублях без бонусов. Округление не добавлено к покупкам · '+doc.rounded+' строк.</p>'+
+      '<p>Загружено строк со статусом ОК · '+choices.reduce((n,g)=>n+g.rows.length,0)+'. Пропущено · '+doc.excluded+'. Суммы в валюте счёта без бонусов. Округление не добавлено к покупкам · '+doc.rounded+' строк.</p>'+
       choices.map((g,i)=>{
         const options=[['skip','Пропустить счёт']];
         if(!g.hidden){
-          for(const a of s.accounts.filter(scope.owned))options.push(['use:'+a.id,accountTitle(a)+' · '+person(a)+(byAccount(a.id,s)?' · кредитка':'')]);
+          for(const a of s.accounts.filter(a=>scope.owned(a)&&a.currency===g.currency))options.push(['use:'+a.id,accountTitle(a)+' · '+person(a)+(byAccount(a.id,s)?' · кредитка':'')]);
           if(!g.saved)for(const owner of scope.family?Object.keys(people()):['me'])options.push([owner,'Новый счёт · '+person({owner})]);
         }
         const selected=g.hidden?'skip':g.saved?'use:'+g.saved.id:g.shared?(scope.family?'shared':'skip'):/платинум|platinum|кредит/i.test(g.alias)?'skip':'me';
-        return '<section class="summary"><label>'+esc(g.alias)+' · '+g.rows.length+' операций<select name="bind'+i+'">'+
+        return '<section class="summary"><label>'+esc(g.alias)+(g.currency?' · '+g.currency:'')+' · '+g.rows.length+' операций<select name="bind'+i+'">'+
           options.map(([v,t])=>'<option value="'+esc(v)+'" '+(v===selected?'selected':'')+'>'+esc(t)+'</option>').join('')+
           '</select></label><label>Окончание для нового счёта<input inputmode="numeric" name="suffix'+i+'" maxlength="6" value="'+(g.cards[0]||'')+'"></label><small>'+
           (g.hidden?'Счёт доступен в семейном бюджете':g.cards.length?'Карты · '+g.cards.join(', '):'В файле нет номера карты. Укажите последние цифры счёта.')+'</small></section>';
@@ -79,10 +81,10 @@ export function chooseNamed(doc,s,source,host,preview,display){
           if(value==='skip'){excluded+=g.rows.length;return;}
           const a=s.accounts.find(x=>'use:'+x.id===value);
           const mask=a?.mask||get('suffix'+i).value.trim();
-          if(!/^\d{1,6}$/.test(mask)||used.has(mask))throw Error('Укажите разные окончания для выбранных счетов.');
-          if(!a&&s.accounts.some(x=>sourceKey(x.source,x.mask)===sourceKey(source.value,mask)))throw Error('Счёт уже есть. Выберите его из списка.');
-          used.add(mask);
-          bindings.set(mask,{account:a,owner:a?.owner||value,alias:g.alias,key:sourceKey(source.value,norm(g.alias))});
+          if(!/^\d{1,6}$/.test(mask)||used.has(maskKey(mask,g.currency)))throw Error('Укажите разные окончания для выбранных счетов.');
+          if(!a&&s.accounts.some(x=>sourceKey(x.source,x.mask)===sourceKey(bankSource(source.value,g.currency),mask)))throw Error('Счёт уже есть. Выберите его из списка.');
+          used.add(maskKey(mask,g.currency));
+          bindings.set(maskKey(mask,g.currency),{account:a,owner:a?.owner||value,alias:g.alias,key:sourceKey(bankSource(source.value,g.currency),norm(g.alias))});
           for(const row of g.rows)purchases.push({...row,mask});
         });
         if(!source.value.trim())throw Error('Введите название источника.');

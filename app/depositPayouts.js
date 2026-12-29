@@ -5,7 +5,7 @@ import {estimate} from './savings.js';
 
 export function cashAccounts(owner){
   const options={'':'Без привязки к счёту'};
-  for(const a of state.accounts)if(a.owner===owner&&!byAccount(a.id))options[a.id]=accountTitle(a);
+  for(const a of state.accounts)if(a.owner===owner&&!a.currency&&!byAccount(a.id))options[a.id]=accountTitle(a);
   return options;
 }
 export function payoutSchedule(d,i,rows,records){

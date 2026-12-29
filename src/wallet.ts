@@ -1,3 +1,4 @@
+import {currencyBalances} from './fx.js';
 import type {Ledger,Check} from './model.js';
 import {budget} from './budget.js';
 import { sides } from './movements.js';
@@ -51,6 +52,7 @@ export function balances(s:Ledger, now:string, loose:Record<string,number>|null=
     if (d.closed && d.closed <= now) add(d.returnAccount||'',d.paid,d.owner);
   }
   for (const c of s.walletChecks || []) if (scope.check(c)&&!byAccount(c.id,s) && c.at.slice(0,10) <= now) add(c.id,c.delta,c.owner);
+  for(const [id,x] of currencyBalances(s,now))if(scope.account(id))add(id,x.adjustment);
   return amounts;
 }
 export function latestStart(s:Ledger) {
