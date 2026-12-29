@@ -2,7 +2,7 @@ require('./harness.cjs')(async({assert,p,$,ready,go,close,size,fits,shot,errors,
   await ready();
   await p.emulateMedia({reducedMotion:"reduce"});
   await go('balance');await field('loose','150000');await submit();
-  await $('#familyTab').click();await field('net',120000);await field('day',5);await submit();
+  await go('family');await field('net',120000);await field('day',5);await submit();
   await go('settings');await field('usual',2500);
   await $('[data-pref=view]').click();
   await select('density','compact');await field('favorites','Кофе, Авто');

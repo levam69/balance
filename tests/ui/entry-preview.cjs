@@ -13,7 +13,7 @@ require('./harness.cjs')(async({assert,p,$,ready,go,field,select,submit,snap,clo
   await ready();await day('2031-02-05');
   await go('balance');await field('loose','30000');await submit();
   await go('health');await go('planExpense');assert.ok(await $('[name=plan]').isVisible());await close();
-  await $('#familyTab').click();await field('net',60000);await field('day',10);await submit();
+  await go('family');await field('net',60000);await field('day',10);await submit();
   const before=await limit();
   await go('incomePlan');await go('edit');await field('plan',100);
   const changed=await preview();

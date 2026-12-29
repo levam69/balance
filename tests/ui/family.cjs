@@ -93,7 +93,7 @@ require('./harness.cjs')(async ({assert,fs,path,dir,p,errors,$,field,select,go,c
       await go('stats');await fits('analytics');await go('exportIncome');await fits('income');await close();await go('now');
     }
     await go('deposit');await field('title','Подработка');await field('fact','850');await submit();
-    await $('#feedTab').click();await $('#flowType').selectOption('income');
+    await go('feed');await $('#flowType').selectOption('income');
     await $('#flowMore summary').click();await $('#flowMax').fill('900');
     await $('#searchActivity').fill('Подработка');
     assert.equal(await $('#flowRows .bankRow').count(),1);

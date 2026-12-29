@@ -106,6 +106,8 @@ async function test(run){
       income:f.days[today()].confirmed,expense:f.days[today()].spent,actual:f.actual,limit:f.limit,end:f.end,amounts:[...balances(state,today()).values()],
       fromFile:state.records.filter(x=>x.bank).length};
   });
+  // The host window can start below the compact navigation breakpoint on CI.
+  await size(1280);
   await run({assert,fs,path,dir,p,errors,$,field,select,go,close,shot,size,fits,ready,submit,snap});
 }
 module.exports=run=>test(run).then(()=>{app?.kill();process.exit(0)}).catch(e=>{console.error(e);app?.kill();process.exit(1)});

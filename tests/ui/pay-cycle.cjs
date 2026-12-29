@@ -1,8 +1,8 @@
 require('./harness.cjs')(async({assert,p,$,ready,go,close,field,select,submit,snap,errors})=>{
   await ready();
   await go('balance');await field('loose','150000');await submit();
-  await $('#familyTab').click();await field('net',120000);await field('day',Number((await snap()).today.slice(-2)));await submit();
-  await $('#settingsTab').click();await field('usual',2800);await select('limitMode','pay');await field('limit',550);await submit();
+  await go('family');await field('net',120000);await field('day',Number((await snap()).today.slice(-2)));await submit();
+  await go('settings');await field('usual',2800);await select('limitMode','pay');await field('limit',550);await submit();
   assert.equal((await snap()).limit,55000);
   const tomorrow=await p.evaluate(async()=>{const {today,offset}=await import('./core.js');return offset(today(),1)});
   await go('home');
@@ -16,9 +16,9 @@ require('./harness.cjs')(async({assert,p,$,ready,go,close,field,select,submit,sn
   await go('budget');
   assert.equal(await $('.limitProof strong').last().innerText(),'550 ₽');
   await close();
-  await $('#depositTab').click();await field('title','Возврат аванса за аренду');await field('fact',100);await submit();
+  await go('deposit');await field('title','Возврат аванса за аренду');await field('fact',100);await submit();
   assert.equal((await snap()).limit,55000);
-  await $('#depositTab').click();await field('fact',120000);
+  await go('deposit');await field('fact',120000);
   assert.match(await $('#impactPreview').innerText(),/550 ₽\s*→\s*2\s*800 ₽/);
   await submit();await p.reload();await ready();
   const after=await snap();
